@@ -820,6 +820,24 @@ body.scol .appband2 .abtn{padding:0 18px;justify-content:flex-start} body.scol .
 
 .impfrom{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface)}
 .impfrom label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap} .impfrom select{min-width:200px}
+
+.pick.sres{flex-shrink:0;height:auto;min-height:0;overflow:visible}
+.rotcta{border-left-color:var(--accent)!important}
+.dayrot{margin:6px 0 10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dayrot button{font-size:13px;padding:6px 10px;min-height:0}
+
+/* v64: rubricas e respostas também no roteiro e no modo "seguir" */
+.rtxt .rub,.rpbody .rub{color:var(--rubric);font-style:italic;font-size:.88em}
+.rtxt .resp,.rpbody .resp{font-weight:700}
+.rtxt .resp i,.rtxt .pres i,.rpbody .resp i,.rpbody .pres i{color:var(--rubric);font-style:normal;font-weight:700;margin-right:4px}
+.rtxt .resp.cont,.rpbody .resp.cont{padding-left:1.45em;display:inline-block}
+.rtxt sup,.leit .body sup{color:var(--rubric);font-size:.7em;font-weight:700;margin-right:2px}
+.rtxt .rtit,.leit .body .rtit{display:block;font-style:italic;color:var(--muted);margin-bottom:6px}
+.rtxt .rend{display:block;margin-top:8px;font-weight:700}
+/* tradução automática */
+.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
+body{top:0!important} .goog-text-highlight{background:none!important;box-shadow:none!important}
+#google_translate_element{display:none}
 </style>
 </head>
 <body>
@@ -1567,7 +1585,8 @@ function load(){
 }
 function save(){ try{ localStorage.setItem(LS,JSON.stringify(db)); storageOk=true; }catch(e){ storageOk=false; toast('Não consegui salvar neste aparelho. Faça um backup.'); } }
 const songById=id=>db.songs.find(s=>s.id===id);
-const evById=id=>db.events.find(e=>e.id===id);
+var VIRT={};
+var evById=function(id){ return db.events.find(e=>e.id===id)||VIRT[id]||(String(id||'').startsWith('__dia:')&&typeof dayEv==='function'?dayEv(String(id).slice(6)):null)||null; };
 function blankSong(){ return {id:uid(),title:'',artist:'',key:'',capo:'',momentos:[],tempo:'',festa:'',trecho:'',link:'',youtube:'',notes:'',grid:'',gridKey:'',gridSource:'',cifra:'',cifraKey:'',bassFig:{}}; }
 function findSongByTitle(t){ const n=norm(t).trim(); return db.songs.find(s=>norm(s.title).trim()===n); }
 
@@ -4257,7 +4276,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='62 · 15/11/2026';
+var APP_VERSION='64 · 22/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5170,6 +5189,75 @@ document.addEventListener('click',e=>{ const el=e.target.closest('[data-act="imp
   if(S.evId&&S.evId===st.ev){ const pl2=document.querySelector('.pane-list'); if(pl2&&st.l) pl2.scrollTop=st.l; const ps2=document.querySelector('.pane-song'); if(ps2&&st.s&&S.songId===st.song) ps2.scrollTop=st.s; }
 }; })();
 
+
+/* ===================== v63: Roteiro do dia sem evento · Confesso e Glória no roteiro · busca sem sobreposição ===================== */
+function dayEv(iso){ const id='__dia:'+iso; if(VIRT[id]) return VIRT[id]; const L=litInfo(iso); const ty=evTypes()[0]||{name:'Missa',blocks:ROT_MISSA.filter(s=>s.k==='song').map(s=>s.t)};
+  db.prefs.dayRot=db.prefs.dayRot||{}; const r=db.prefs.dayRot[iso]||(db.prefs.dayRot[iso]={off:{},on:{},notes:{},leit:'',kind:'missa'});
+  return VIRT[id]={id,virt:true,name:L.titulo||litLabel(L),type:'Missa',date:iso,time:'',place:'',with:'',notes:'',rot:r,blocks:(ty.blocks||[]).map((n,i)=>({id:'vb'+i,name:n,items:[]}))}; }
+function openDayRot(iso){ const ev=db.events.find(e=>e.date===iso&&!e.virt); const v=dayEv(iso); S.evId=v.id; S.rotEdit=false; go({view:'roteiro',evId:v.id}); }
+/* tela do roteiro: no roteiro do dia (sem evento) não cobra canto e volta para a Liturgia */
+(function(){ const _v=viewRot; viewRot=function(){ const ev=evById(S.evId); let h=_v(); if(!ev||!ev.virt) return h;
+  h=h.replace(/<div class="rmiss">⚠ Nenhum canto escolhido para este momento\.<\/div>/g,'');
+  h=h.replace(`data-act="openEv" data-id="${ev.id}"`,`data-act="dayBack" data-d="${ev.date}"`);
+  h=h.replace('<div class="kick">Roteiro</div>','<div class="kick">Roteiro da Missa · sem repertório</div>');
+  const evs=db.events.filter(e=>e.date===ev.date);
+  const note=`<div class="dayrot">${evs.length?`Há repertório para este dia: ${evs.map(e=>`<button data-act="dayToEv" data-id="${e.id}">${esc(e.name)}${e.time?' · '+esc(e.time):''}</button>`).join(' ')}`:'Só acompanhando a Missa? Siga por aqui. Se for tocar, <button data-act="dayNewEv" data-d="'+ev.date+'">＋ criar o repertório deste dia</button>'}</div>`;
+  return h.replace('<div class="bar">',note+'<div class="bar">'); }; })();
+(function(){ const _p=rotPlayHtml; rotPlayHtml=function(){ let h=_p(); const ev=evById(S.evId); if(!ev||!ev.virt) return h; h=h.replace(/<div class="rmiss">⚠ Nenhum canto escolhido para este momento\.<\/div>/g,''); return h.replace(/<div class="rpbody">\s*<\/div>/,'<div class="rpbody"><div class="hint" style="font-size:18px;padding:30px 0;text-align:center">♪ Momento de canto da assembleia</div></div>'); }; })();
+/* Liturgia do dia: botão para o roteiro */
+(function(){ const _vl=viewLit; viewLit=function(){ const iso=S.litDate||today(); const h=_vl();
+  const btn=`<button class="sgcta rotcta" data-act="dayRot" data-d="${iso}"><span>📜</span><span><b>Roteiro da Missa deste dia</b><small>Acompanhe a celebração passo a passo — ritos, orações, leituras e respostas, mesmo sem repertório</small></span><span>›</span></button>`;
+  const i=h.indexOf('<button class="sgcta"'); return i>=0?h.slice(0,i)+btn+h.slice(i):h.replace(`<div data-leit="${iso}"`,btn+`<div data-leit="${iso}"`); }; })();
+/* Confesso e Glória: tirados do Ordinário importado (Ritos Iniciais) */
+function ordSlice(startRx,endRx){ const T=allTexts().find(t=>/^ritos iniciais$/.test(nrm(t.title)))||allTexts().find(t=>nrm(t.cat)==='ordinario da missa'&&/confesso a deus/.test(nrm(t.text||'')));
+  if(!T) return null; const L=String(T.text||'').split('\n'); let a=-1; for(let i=0;i<L.length;i++){ if(startRx.test(nrm(L[i]))){ a=i; break; } } if(a<0) return null;
+  let b=a; for(let i=a;i<Math.min(L.length,a+60);i++){ b=i; if(endRx.test(nrm(L[i]))) break; }
+  let out=L.slice(a,b+1); if(!/^(T\. |R\. |» )/.test(out[0])) out=out.map((l,i)=>(i===0?'T. ':'» ')+l.replace(/^(T\. |» )/,'')); return out.join('\n'); }
+var ORD_TX={ confesso:()=>ordSlice(/^(t\. |» )?confesso a deus/,/nosso senhor\.?$/), gloria:()=>ordSlice(/^(t\. |» )?gloria a deus nas alturas/,/deus pai\.? amem\.?$/) };
+(function(){ const _sb=stepBody; stepBody=function(st,R,ev,printMode){ let h=_sb(st,R,ev,printMode);
+  if(st.id==='penit'||st.id==='gloria'){ if(findText(st.txt)) return h; const k=st.id==='penit'?'confesso':'gloria'; const t=ORD_TX[k]();
+    const ttl=st.id==='penit'?'Confesso a Deus (ato penitencial)':'Glória a Deus nas alturas';
+    h+=t?`<details class="rdet" ${printMode==='full'||S.rotPlay?'open':''}><summary>${ttl}</summary><div class="rtxt">${txHtml(t)}</div></details>`:`<div class="rmiss soft">Importe o Ordinário da Missa (Ritos Iniciais) para o texto aparecer aqui.</div>`; }
+  return h; }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act; const stop=()=>{ e.stopImmediatePropagation(); e.preventDefault(); };
+  if(a==='dayRot'){ stop(); openDayRot(el.dataset.d||today()); return; }
+  if(a==='dayBack'){ stop(); S.rotPlay=false; S.litDate=el.dataset.d; go({view:'lit'}); return; }
+  if(a==='dayToEv'){ stop(); go({view:'roteiro',evId:el.dataset.id}); return; }
+  if(a==='dayNewEv'){ stop(); const iso=el.dataset.d; const L=litInfo(iso); const ty=evTypes()[0]||{id:'livre'}; const last=[...db.events].filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0]||{};
+    S.modal={t:'newEv',d:{tpl:ty.id,date:iso,name:L.titulo||'Missa',time:last.time||'',place:last.place||'',with:last.with||'',blocks:''}}; render(); return; }
+  if(a==='openEv'&&String(el.dataset.id||'').startsWith('__dia:')){ stop(); S.litDate=el.dataset.id.slice(6); go({view:'lit'}); return; }
+},true);
+/* o roteiro do dia não entra em listas de eventos nem na sincronização */
+try{ render(); }catch(e){}
+
+/* ===================== v64: leituras formatadas · idioma (tradução automática) ===================== */
+function fmtRead(t,salmo){ let x=esc(String(t||'').replace(/\r/g,''));
+  x=x.replace(/(^|[\s.;:!?”"—\-(])(\d{1,3})(?=[A-ZÀ-ÚÉÓÍa-zà-ú“"—–\-])/g,'$1<sup>$2</sup>');
+  if(salmo) x=x.replace(/\s+—\s*/g,'\n— ').replace(/^\n/,'');
+  else x=x.replace(/\s*(Palavra do Senhor\.?|Palavra da Salvação\.?)\s*$/,'\n<span class="rend">$1</span>');
+  return x; }
+(function(){ const _sb=stepBody; stepBody=function(st,R,ev,printMode){ let h=_sb(st,R,ev,printMode);
+  if(st.k==='read'||st.id==='salmo'){ const rd=apiReading(R.api,st.k==='read'?st.api:'salmo'); if(rd&&rd.texto){ const raw=esc(rd.texto); const pos=h.indexOf(raw); if(pos>=0) h=h.slice(0,pos)+(rd.titulo&&st.k==='read'?'':'')+fmtRead(rd.texto,st.id==='salmo')+h.slice(pos+raw.length); } }
+  return h; }; })();
+(function(){ const _lb=leitBlock; leitBlock=function(label,arr,isSalmo){ let h=_lb(label,arr,isSalmo); if(!Array.isArray(arr)) return h;
+  arr.forEach(x=>{ if(!x||!x.texto) return; const raw=esc(x.texto); const pos=h.indexOf(raw); if(pos>=0) h=h.slice(0,pos)+fmtRead(x.texto,isSalmo)+h.slice(pos+raw.length); }); return h; }; })();
+/* idioma: tradução automática do Google (como no tradutor) */
+var LANGS=[['pt','Português'],['es','Español'],['en','English']];
+function setGoogTrans(v){ const val=v&&v!=='pt'?`/pt/${v}`:''; const host=location.hostname; const exp=val?'':';expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  [`googtrans=${val};path=/${exp}`,`googtrans=${val};path=/;domain=${host}${exp}`,`googtrans=${val};path=/;domain=.${host}${exp}`].forEach(c=>{ try{ document.cookie=c; }catch(e){} }); }
+function loadTranslate(){ const v=db.prefs.lang; if(!v||v==='pt') return; setGoogTrans(v); if(document.getElementById('gtscript')) return;
+  const d=document.createElement('div'); d.id='google_translate_element'; document.body.appendChild(d);
+  window.googleTranslateElementInit=function(){ try{ new google.translate.TranslateElement({pageLanguage:'pt',includedLanguages:'es,en,pt',autoDisplay:false},'google_translate_element'); }catch(e){} };
+  const sc=document.createElement('script'); sc.id='gtscript'; sc.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit'; sc.onerror=()=>toast('Sem internet para traduzir — mostrando em português'); document.head.appendChild(sc); }
+/* não traduzir cifras, grades, acordes e tons */
+function markNoTranslate(){ document.querySelectorAll('.sheet,.cifra,.grid,.cdxbar,.cdxs,.chordcard,.k,select,.ffk,.brand,.kbadge,.tile,code,pre').forEach(e=>{ if(!e.classList.contains('notranslate')){ e.classList.add('notranslate'); e.setAttribute('translate','no'); } }); }
+(function(){ const _r=render; render=function(){ _r.apply(this,arguments); if(db.prefs.lang&&db.prefs.lang!=='pt') markNoTranslate(); }; })();
+(function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu'){ const cur=db.prefs.lang||'pt';
+  const blk=`<label class="lbl">Idioma do app</label><select data-act2="langSel" class="notranslate" translate="no">${LANGS.map(([k,n])=>`<option value="${k}" ${cur===k?'selected':''}>${n}</option>`).join('')}</select><div class="hint" style="margin:4px 0 10px">Tradução automática do Google, como no tradutor (precisa de internet). Cifras e acordes não são traduzidos. Textos litúrgicos traduzidos assim não são as versões oficiais.</div>`;
+  h=h.replace('<label class="lbl">Aparência</label>',blk+'<label class="lbl">Aparência</label>'); } return h; }; })();
+document.addEventListener('change',e=>{ if(e.target.dataset.act2==='langSel'){ db.prefs.lang=e.target.value; save0(); setGoogTrans(db.prefs.lang); setTimeout(()=>location.reload(),150); } },true);
+try{ loadTranslate(); }catch(e){}
+try{ render(); }catch(e){}
 </script>
 </body>
 </html>
