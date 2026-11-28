@@ -858,6 +858,10 @@ body{top:0!important} .goog-text-highlight{background:none!important;box-shadow:
 .cfstep{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;display:flex;flex-direction:column;gap:6px}
 .cfstep ol{margin:0 0 0 18px}
 .cfbm{align-self:flex-start;display:inline-block;padding:8px 14px;border-radius:10px;background:var(--accent);color:#fff!important;font-weight:600;text-decoration:none;cursor:grab}
+
+.momchips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 6px}
+.momchip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;cursor:pointer;color:inherit}
+.momchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 </head>
 <body>
@@ -4297,7 +4301,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='68 · 28/11/2026';
+var APP_VERSION='70 · 28/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5412,7 +5416,7 @@ function cfLoadData(d){ d.artist=cfArtistFix(d);
   p.link=d.url||''; I.ov={link:p.link}; I.parsed=p;
 }
 (function(){ try{ const hs=location.hash; if(hs.startsWith('#cf=')){ const d=JSON.parse(decodeURIComponent(hs.slice(4)));
-  history.replaceState(history.state,'',location.pathname); if(d&&d.text){ cfLoadData(d); render(); setTimeout(()=>toast('Cifra recebida — confira as partes e salve'),200); } } }catch(e){ toast('Não consegui ler a cifra enviada'); } })();
+  history.replaceState(history.state,'',location.pathname); if(d&&d.text) setTimeout(()=>{ cfLoadData(d); render(); setTimeout(()=>toast('Cifra recebida — confira as partes e salve'),200); },0); } }catch(e){ toast('Não consegui ler a cifra enviada'); } })();
 /* outra janela do app salvou (ex.: aba aberta pelo favorito) → recarrega para não sobrescrever */
 /* v68 · várias abas do app abertas: cada uma junta o que a outra salvou (item a item), sem apagar nada */
 var TABSYNC={stamp:null,merging:false,quiet:false};
@@ -5467,6 +5471,28 @@ document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.close
   if(a==='impClear'&&S.imp){ S.imp.secRen={}; }
 },true);
 
+
+/* v69 · reconhecer a mesma música com título um pouco diferente ("Vigia Esperando A Aurora" = "Vigia esperando aurora") ou pelo mesmo link */
+var IMP_LINK='';
+function songKey(t){ const stop=new Set(['a','o','as','os','de','da','do','das','dos','e','em','no','na','nos','nas','um','uma','pra','para','com','ao']);
+  return norm(t).replace(/\(.*?\)/g,' ').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w&&!stop.has(w)).join(' '); }
+function linkKey(u){ const m=String(u||'').match(/cifraclub\.com\.br\/([a-z0-9-]+\/[a-z0-9-]+)/i); return m?m[1].toLowerCase():''; }
+(function(){ const _f=findSongByTitle; findSongByTitle=function(t){ const ex=_f(t); if(ex) return ex;
+  const lk=linkKey(IMP_LINK); if(lk){ const s=db.songs.find(s=>linkKey(s.link)===lk); if(s) return s; }
+  const k=songKey(t); if(k.length<3) return null; return db.songs.find(s=>songKey(s.title)===k)||null; }; })();
+(function(){ const _p=impPreview; impPreview=function(){ const I=S.imp; IMP_LINK=(I&&I.parsed&&I.parsed.link)||''; try{ return _p(); }finally{ IMP_LINK=''; } }; })();
+(function(){ const _u=upsertImported; upsertImported=function(p,extra){ IMP_LINK=(p&&p.link)||''; try{ return _u(p,extra); }finally{ IMP_LINK=''; } }; })();
+
+/* v70 · momentos: escolher vários tocando nos botões */
+(function(){ const _sf=songForm; songForm=function(s){ let h=_sf(s); const cur=new Set((s.momentos||[]).map(m=>norm(m)));
+  const extra=(s.momentos||[]).filter(m=>!MOM_SUGEST.some(x=>norm(x)===norm(m)));
+  const chips=[...MOM_SUGEST,...extra].map(m=>`<button type="button" class="momchip ${cur.has(norm(m))?'on':''}" data-act="momTog" data-m="${esc(m)}">${esc(m)}</button>`).join('');
+  return h.replace(/(<label class="full">Momentos \(separe por vírgula\)<input data-f="momentos"[^>]*><\/label>)/,'$1<div class="full momchips">'+chips+'</div>')
+          .replace('Momentos (separe por vírgula)','Momentos <small style="font-weight:400;color:var(--muted)">— toque para marcar um ou vários</small>'); }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="momTog"]'); if(!el||!S.modal||!S.modal.s) return;
+  e.stopImmediatePropagation(); e.preventDefault(); const s=S.modal.s, m=el.dataset.m; const arr=(s.momentos||[]).slice();
+  const i=arr.findIndex(x=>norm(x)===norm(m)); if(i>=0) arr.splice(i,1); else arr.push(m); s.momentos=arr;
+  el.classList.toggle('on',i<0); const inp=document.querySelector('input[data-f="momentos"]'); if(inp) inp.value=arr.join(', '); },true);
 </script>
 </body>
 </html>
