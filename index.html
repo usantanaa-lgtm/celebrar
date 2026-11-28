@@ -862,6 +862,10 @@ body{top:0!important} .goog-text-highlight{background:none!important;box-shadow:
 .momchips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 6px}
 .momchip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;cursor:pointer;color:inherit}
 .momchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.cfg{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap}
+.cfp{grid-template-columns:auto minmax(120px,170px) 1fr}
+.regrid{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 </style>
 </head>
 <body>
@@ -4301,7 +4305,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='70 · 28/11/2026';
+var APP_VERSION='71 · 28/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5290,9 +5294,23 @@ function cfCellsOf(lines){ const cells=[]; for(const s of lines){ if(classify(s)
 /* --- partes automáticas quando a cifra não traz os nomes --- */
 autoSections=function(txt){
   const blocks=txt.split(/\n[ ]*\n/).map(b=>b.split('\n')).filter(b=>b.some(l=>l.trim()));
+  const lyrN=blocks.map(b=>b.filter(l=>classify(l)==='lyric').length); const withL=lyrN.filter(n=>n>0);
+  if(blocks.length>=6&&withL.length&&withL.reduce((a,b)=>a+b,0)/withL.length<=1.5) return cfSmallBlocks(blocks);
   const names=cfNameBlocks(blocks);
-  return blocks.map((b,i)=>'['+names[i]+']\n'+b.join('\n')).join('\n\n');
+  return blocks.map((b,i)=>(i&&names[i]===names[i-1]?'':'['+names[i]+']\n')+b.join('\n')).join('\n\n');
 };
+/* cifra com uma linha por bloco (linha em branco entre cada verso): junta os versos em estrofes */
+function cfSmallBlocks(blocks){
+  const L=blocks.map(b=>b.filter(l=>classify(l)==='lyric').map(cfNorm).filter(Boolean).join(' '));
+  const cnt={}; L.forEach(l=>{ if(l) cnt[l]=(cnt[l]||0)+1; });
+  const type=i=>!L[i]?'inst':(cnt[L[i]]>1?'ref':'verse');
+  const groups=[]; blocks.forEach((b,i)=>{ const t=type(i); const g=groups[groups.length-1]; if(g&&g.t===t&&t!=='inst') g.lines.push(...b.filter(l=>l.trim())); else groups.push({t,lines:b.filter(l=>l.trim())}); });
+  const LET='ABCDEFGHIJ'; const byChord={}; let n=0;
+  const names=groups.map((g,i)=>{ if(g.t==='ref') return 'Refrão';
+    if(g.t==='inst') return i===0?'Intro':(i===groups.length-1?'Final':'Solo');
+    const k=cfCellsOf(g.lines).map(c=>c.join('/')).join(' ')||('#'+i); if(!byChord[k]) byChord[k]='Parte '+(LET[n++]||n); return byChord[k]; });
+  return groups.map((g,i)=>'['+names[i]+']\n'+g.lines.join('\n')).join('\n\n');
+}
 function cfNameBlocks(blocks,taken){
   const L=blocks.map(b=>b.filter(l=>classify(l)==='lyric').map(cfNorm).filter(Boolean));
   const C=blocks.map(b=>cfCellsOf(b).map(c=>c.join('/')).join(' '));
@@ -5320,7 +5338,8 @@ function cfFillUnnamed(txt){
     blocks.push({ls,name,inherit:cur,body,need:name==null&&hasLyr&&(!cur||CF_NOLYR.test(cur))}); }
   const need=blocks.filter(b=>b.need); if(!need.length) return txt;
   const names=cfNameBlocks(need.map(b=>b.body),blocks.filter(b=>b.name).map(b=>b.name));
-  need.forEach((b,i)=>{ b.ls=['['+names[i]+']',...b.ls]; });
+  need.forEach((b,i)=>{ b.nm=names[i]; });
+  blocks.forEach((b,i)=>{ if(!b.need) return; const prev=blocks[i-1]; const pn=prev?(prev.nm||prev.name||prev.inherit):null; if(pn!==b.nm) b.ls=['['+b.nm+']',...b.ls]; });
   return blocks.map(b=>b.ls.join('\n')).join('\n\n');
 }
 (function(){ const _o=organize; organize=function(){ const r=_o.apply(this,arguments); try{ if(r&&r.text&&/^\s*\[[^\]]+\]\s*$/m.test(r.text)) r.text=cfFillUnnamed(r.text); }catch(e){} return r; }; })();
@@ -5493,6 +5512,37 @@ document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.close
   e.stopImmediatePropagation(); e.preventDefault(); const s=S.modal.s, m=el.dataset.m; const arr=(s.momentos||[]).slice();
   const i=arr.findIndex(x=>norm(x)===norm(m)); if(i>=0) arr.splice(i,1); else arr.push(m); s.momentos=arr;
   el.classList.toggle('on',i<0); const inp=document.querySelector('input[data-f="momentos"]'); if(inp) inp.value=arr.join(', '); },true);
+
+/* v71 · letra limpa (sem nomes repetidos nem "salva--ção") */
+lyricsOf=function(s){ const out=[]; let last=null;
+  for(const sec of sections(s.cifra||'')){ const ly=sec.lines.filter(l=>l.t==='lyric').map(l=>l.s.trim().replace(/(\S)\s*-{2,}\s*(\S)/g,'$1$2').replace(/\s{2,}/g,' ')).filter(x=>x&&!/^\[[^\]]+\]\s*$/.test(x));
+    if(!ly.length) continue; const nm=(sec.name||'').replace(/\s*↺$/,'');
+    if(nm&&nm===last&&out.length){ out[out.length-1]+='\n'+ly.join('\n'); continue; }
+    out.push((nm?`[${nm}]\n`:'')+ly.join('\n')); last=nm; }
+  return out.join('\n\n'); };
+/* v71 · na importação: escolher quais partes entram na grade */
+(function(){ const _c=cifraToGrid; cifraToGrid=function(text){ const I=S.imp;
+  if(I&&I.gridSkip&&Object.keys(I.gridSkip).length&&I.parsed&&text===I.parsed.text&&S.view==='import'){
+    const secs=sections(text); const kept=secs.filter((s,i)=>!I.gridSkip[i]).map(s=>(s.name?'['+s.name+']\n':'')+s.lines.map(l=>l.s).join('\n'));
+    return _c(kept.join('\n\n')); }
+  return _c(text); }; })();
+(function(){ const _ph=cfPartsHtml; cfPartsHtml=function(p){ const I=S.imp||{}; const sk=I.gridSkip||{};
+  let h=_ph(p); let i=0;
+  h=h.replace(/<div class="cfp"><input list="cfnames" data-secn="(\d+)"/g,(m,n)=>`<div class="cfp"><label class="cfg" title="Entra na grade"><input type="checkbox" data-gskip="${n}" ${sk[n]?'':'checked'}> grade</label><input list="cfnames" data-secn="${n}"`);
+  return h.replace('Confira os nomes. Para trocar, toque no nome (Intro, Parte A, Refrão…).','Confira os nomes (toque para trocar). Desmarque <b>grade</b> nas partes que não precisam aparecer na grade.'); }; })();
+document.addEventListener('change',e=>{ const t=e.target; if(t.dataset&&t.dataset.gskip!=null&&S.imp){ const sk=S.imp.gridSkip=S.imp.gridSkip||{}; if(t.checked) delete sk[t.dataset.gskip]; else sk[t.dataset.gskip]=1;
+  const el=document.getElementById('impPrev'); if(el) el.innerHTML=impPreview(); } },true);
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="impClear"]'); if(el&&S.imp) S.imp.gridSkip={}; },true);
+(function(){ const _l=cfLoadData; cfLoadData=function(d){ _l(d); if(S.imp) S.imp.gridSkip={}; }; })();
+/* v71 · refazer a grade a partir da cifra (ex.: grade antiga em outro tom) */
+(function(){ const _g=gridHtml; gridHtml=function(s,targetKey,view){ const h=_g(s,targetKey,view);
+  if(!s||!s.id||!s.cifra||!songById(s.id)) return h;
+  return `<div class="regrid"><button class="mini" data-act="regrid" data-id="${s.id}">↻ Refazer a grade pela cifra</button></div>`+h; }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="regrid"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
+  const s=songById(el.dataset.id); if(!s||!s.cifra) return;
+  const nArr=s.arr&&s.arr.g?Object.keys(s.arr.g).length:0;
+  if(s.grid&&!confirm((s.gridSource==='cifra'?'Refazer a grade a partir da cifra atual?':'Esta grade não veio da cifra (foi feita à mão, pelo iReal ou roteiro). Trocar pela grade gerada da cifra?')+(nArr?'\n\nAs marcações do "Meu arranjo" nesta grade serão apagadas.':''))) return;
+  s.grid=cifraToGrid(s.cifra); s.gridKey=s.cifraKey||s.key; s.gridSource='cifra'; s.forma=cifraForma(s.cifra)||''; if(s.arr) s.arr.g={}; save(); render(); toast('Grade refeita pela cifra'); },true);
 </script>
 </body>
 </html>
