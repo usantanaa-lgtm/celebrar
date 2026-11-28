@@ -838,6 +838,23 @@ body.scol .appband2 .abtn{padding:0 18px;justify-content:flex-start} body.scol .
 .goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
 body{top:0!important} .goog-text-highlight{background:none!important;box-shadow:none!important}
 #google_translate_element{display:none}
+
+/* v65 */
+.cflink{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.cflink .cfrow{display:flex;gap:8px;align-items:stretch}
+.cflink .cfrow input{flex:1;min-width:0}
+.cflink .cfrow button{flex-shrink:0}
+.cflink .hint{margin:0}
+.cferr{color:#c0392b;font-size:13px}
+.cfparts .cfpbody{padding:0 12px 12px}
+.cfp{display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.cfp:last-of-type{border-bottom:0}
+.cfp input{padding:6px 8px;font-weight:600}
+.cfp small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gforma{font-size:13px;color:var(--muted);margin:6px 0 10px;line-height:1.5}
+.gforma b{color:var(--accent,#2f7cf6);margin-right:6px;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.cfhelp ol{margin:0 0 10px 18px;padding:0;font-size:14px;line-height:1.5}
+.cfhelp ol li{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -2279,6 +2296,10 @@ function listSave(){
 function handleShare(){
   try{ const u=new URL(location.href); const txt=[u.searchParams.get('title'),u.searchParams.get('text'),u.searchParams.get('url')].filter(Boolean).join(' ');
     if(!txt) return false; history.replaceState({v:'events'},'',u.pathname);
+    const lk=parseCifraLink(txt);
+    if(lk&&String(db.prefs.cifraFetch||'').trim()){ const ev0=evById(db.prefs.lastEvent);
+      S.view='import'; S.imp={tab:'cifra',txt:'',parsed:null,list:'',items:null,evName:'',evDate:'',target:'',cfUrl:lk.link};
+      S.impFrom=(ev0&&(!ev0.date||ev0.date>=today()))?{evId:ev0.id,songId:null}:null; S.cfAuto=lk.link; return true; }
     const r=newSongFromText(txt); if(!r) return false;
     const ev=evById(db.prefs.lastEvent);
     if(ev&&(!ev.date||ev.date>=today())){ S.view='event'; S.evId=ev.id; S.modal={t:'pickBlock',evId:ev.id,songId:r.s.id}; }
@@ -4276,7 +4297,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='64 · 22/11/2026';
+var APP_VERSION='65 · 28/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5258,6 +5279,176 @@ function markNoTranslate(){ document.querySelectorAll('.sheet,.cifra,.grid,.cdxb
 document.addEventListener('change',e=>{ if(e.target.dataset.act2==='langSel'){ db.prefs.lang=e.target.value; save0(); setGoogTrans(db.prefs.lang); setTimeout(()=>location.reload(),150); } },true);
 try{ loadTranslate(); }catch(e){}
 try{ render(); }catch(e){}
+/* ===================== v65 · cifra pelo link + partes automáticas + grade com loops ===================== */
+if(typeof SHARED_PREFS!=='undefined'&&!SHARED_PREFS.includes('cifraFetch')) SHARED_PREFS.push('cifraFetch');
+var CF_SCRIPT="/**\n * Buscador de cifras do Celebrar\n * Cole este código em script.google.com → Novo projeto, depois\n * Implantar → Nova implantação → App da Web\n *   Executar como: Eu  ·  Quem pode acessar: Qualquer pessoa\n * Copie o endereço que termina em /exec e cole em Celebrar → Ajustes → Buscador de cifras.\n * Só aceita links do cifraclub.com.br. Não acessa seus arquivos nem seu Drive.\n */\nvar VERSAO_BUSCADOR = 1;\n\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  var out;\n  try { out = buscar_(String(p.url || '')); }\n  catch (err) { out = { ok: false, erro: 'Falha ao buscar: ' + err }; }\n  out.v = VERSAO_BUSCADOR;\n  var json = JSON.stringify(out);\n  if (p.callback && /^[\\w.$]+$/.test(p.callback)) {\n    return ContentService.createTextOutput(p.callback + '(' + json + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);\n  }\n  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction buscar_(url) {\n  url = url.trim();\n  if (!url) return { ok: true, pronto: true };\n  var m = url.match(/^https?:\\/\\/(?:www\\.|m\\.)?cifraclub\\.com\\.br(\\/[a-z0-9\\-]+\\/[a-z0-9\\-]+\\/(?:[a-z0-9\\-]+\\.html)?)/i);\n  if (!m) return { ok: false, erro: 'Só links do cifraclub.com.br' };\n  var limpo = 'https://www.cifraclub.com.br' + m[1];\n  var r = UrlFetchApp.fetch(limpo, {\n    muteHttpExceptions: true, followRedirects: true,\n    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'pt-BR,pt;q=0.9' }\n  });\n  var code = r.getResponseCode();\n  if (code !== 200) return { ok: false, erro: 'O Cifra Club respondeu com o código ' + code };\n  var res = extrair_(r.getContentText('UTF-8'));\n  res.url = limpo;\n  return res;\n}\n\nfunction extrair_(html) {\n  var pres = [], re = /<pre[^>]*>([\\s\\S]*?)<\\/pre>/gi, x;\n  while ((x = re.exec(html))) pres.push(x[1]);\n  if (!pres.length) return { ok: false, erro: 'Não encontrei a cifra na página (o Cifra Club pode ter mudado o formato)' };\n  pres.sort(function (a, b) { return b.length - a.length; });\n  var text = texto_(pres[0]).replace(/\\r/g, '').replace(/[ \\t]+$/gm, '').replace(/\\n{3,}/g, '\\n\\n').replace(/^\\n+|\\s+$/g, '');\n  var title = pega_(html, /<h1[^>]*class=\"[^\"]*t1[^\"]*\"[^>]*>([\\s\\S]*?)<\\/h1>/i);\n  var artist = pega_(html, /<h2[^>]*class=\"[^\"]*t3[^\"]*\"[^>]*>([\\s\\S]*?)<\\/h2>/i);\n  if (!title || !artist) {\n    var t = pega_(html, /<title>([\\s\\S]*?)<\\/title>/i).replace(/^cifra( de)?\\s+/i, '');\n    var parts = t.split(/\\s+-\\s+/);\n    if (!title && parts[0]) title = parts[0];\n    if (!artist && parts[1] && !/cifra club/i.test(parts[1])) artist = parts[1];\n  }\n  var key = '';\n  var k = html.match(/cifra_tom[\\s\\S]{0,400}?<a[^>]*>\\s*([A-G][#b]?m?)\\s*</i) || html.match(/[Tt]om:\\s*(?:<[^>]+>\\s*)*([A-G][#b]?m?)\\b/);\n  if (k) key = k[1];\n  var capo = '';\n  var c = html.match(/cifra_capo[\\s\\S]{0,400}?(\\d+)\\s*[ªº]?\\s*casa/i) || html.match(/[Cc]apotraste[^<]{0,40}?(\\d+)/);\n  if (c) capo = c[1];\n  return { ok: true, title: title, artist: artist, key: key, capo: capo, text: text };\n}\n\nfunction pega_(html, re) { var m = html.match(re); return m ? texto_(m[1]).replace(/\\s+/g, ' ').trim() : ''; }\n\nfunction texto_(h) {\n  return h.replace(/<br\\s*\\/?>/gi, '\\n').replace(/<[^>]+>/g, '')\n    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&#0?39;|&apos;/g, \"'\")\n    .replace(/&#(\\d+);/g, function (_, n) { return String.fromCharCode(+n); })\n    .replace(/&#x([0-9a-f]+);/gi, function (_, n) { return String.fromCharCode(parseInt(n, 16)); })\n    .replace(/&([A-Za-z])(acute|grave|circ|tilde|uml|cedil);/g, function (_, l, k) {\n      var d = { acute: '\\u0301', grave: '\\u0300', circ: '\\u0302', tilde: '\\u0303', uml: '\\u0308', cedil: '\\u0327' }[k];\n      return (l + d).normalize('NFC');\n    })\n    .replace(/&ordf;/g, 'ª').replace(/&ordm;/g, 'º').replace(/&hellip;/g, '…').replace(/&ndash;/g, '–').replace(/&mdash;/g, '—')\n    .replace(/&amp;/g, '&');\n}\n";
+function cfEndpoint(){ return String(db.prefs.cifraFetch||'').trim(); }
+function cfNorm(s){ return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z\s]/g,'').replace(/\s+/g,' ').trim(); }
+function cfCellsOf(lines){ const cells=[]; for(const s of lines){ if(classify(s)!=='chord') continue; cells.push(...(s.includes('|')?parseBarLine(s).cells:chordLineCells(s))); } return cells; }
+
+/* --- partes automáticas quando a cifra não traz os nomes --- */
+autoSections=function(txt){
+  const blocks=txt.split(/\n[ ]*\n/).map(b=>b.split('\n')).filter(b=>b.some(l=>l.trim()));
+  const L=blocks.map(b=>b.filter(l=>classify(l)==='lyric').map(cfNorm).filter(Boolean));
+  const C=blocks.map(b=>cfCellsOf(b).map(c=>c.join('/')).join(' '));
+  const gk=i=>L[i].length?(L[i][0].length>=8?L[i][0]:L[i].join(' ')):null;
+  const cnt={}, firstAt={}; L.forEach((l,i)=>{ const g=gk(i); if(!g) return; cnt[g]=(cnt[g]||0)+1; if(firstAt[g]==null) firstAt[g]=i; });
+  const max=Math.max(0,...Object.values(cnt));
+  let refG=null;
+  if(max>1){ const tops=Object.keys(cnt).filter(g=>cnt[g]===max); const firstLyric=L.findIndex(l=>l.length);
+    refG=tops.find(g=>firstAt[g]!==firstLyric)||tops[0]; }
+  const LET='ABCDEFGHIJ'; const byChord={}; let n=0;
+  const names=blocks.map((b,i)=>{
+    if(!L[i].length){ if(i===0) return 'Intro'; if(i===blocks.length-1) return 'Final'; return (C[i]&&C[i]===C[0]&&!L[0].length)?'Intro':'Solo'; }
+    if(refG&&gk(i)===refG) return 'Refrão';
+    const k=C[i]||('#'+i); if(!byChord[k]) byChord[k]='Parte '+(LET[n++]||n); return byChord[k];
+  });
+  return blocks.map((b,i)=>'['+names[i]+']\n'+b.join('\n')).join('\n\n');
+};
+
+/* --- grade: cada parte uma vez, loops resumidos (×2, ×3…) --- */
+function cfLoop(cells){
+  const n=cells.length, k=x=>x.join(' ');
+  for(let p=2;p<=n/2;p++){ if(n%p) continue; let ok=true; for(let i=p;i<n;i++) if(k(cells[i])!==k(cells[i%p])){ ok=false; break; } if(ok) return {cells:cells.slice(0,p),rep:n/p}; }
+  return {cells,rep:1};
+}
+cifraToGrid=function(text){
+  const out=[]; const seen={};
+  for(const s of sections(text)){
+    const raw=[]; s.lines.forEach((l,j)=>{ if(l.t!=='chord') return; if(l.s.includes('|')){ raw.push(...parseBarLine(l.s).cells); return; }
+      const nx=s.lines[j+1]; const cs=chordLineCells(l.s); if(!nx||nx.t!=='lyric') cs.flat().forEach(c=>raw.push([c])); else raw.push(...cs); });
+    if(!raw.length) continue;
+    const {cells,rep}=cfLoop(raw); const sig=cells.map(c=>c.join(' ')).join('|');
+    const name=s.name||'Parte'; const k=norm(name)+'#'+sig;
+    if(seen[k]){ out.push(`[${name} ↺]`,'| % |',''); continue; }
+    seen[k]=1;
+    out.push(`[${name}${rep>1?' '+rep+'×':''}]`);
+    for(let i=0;i<cells.length;i+=4) out.push('| '+cells.slice(i,i+4).map(c=>c.join(' ')).join(' | ')+' |');
+    out.push('');
+  }
+  return out.join('\n').trim();
+};
+/* ordem da música: Intro → Parte A → Refrão ×2 … */
+function cifraForma(text){
+  const ns=sections(text).filter(s=>s.name&&s.lines.some(l=>l.t!=='blank')).map(s=>s.name.replace(/\s*\d+\s*[x×]\s*$/i,'').trim());
+  if(ns.length<3) return '';
+  const out=[]; for(const x of ns){ const last=out[out.length-1]; if(last&&last.n===x) last.c++; else out.push({n:x,c:1}); }
+  return out.map(o=>o.n+(o.c>1?' ×'+o.c:'')).join(' → ');
+}
+(function(){ const _u=upsertImported; upsertImported=function(p,extra){ const r=_u(p,extra); try{ if(r&&r.s&&r.s.gridSource==='cifra') r.s.forma=cifraForma(p.text)||''; }catch(e){} return r; }; })();
+(function(){ const _g=gridHtml; gridHtml=function(s,targetKey,view){ const h=_g(s,targetKey,view); return (s&&s.forma&&s.gridSource==='cifra'&&s.grid)?`<div class="gforma"><b>Ordem</b> ${esc(s.forma)}</div>`+h:h; }; })();
+
+/* --- renomear partes na prévia --- */
+const CF_NAMES=['Intro','Parte A','Parte B','Parte C','Pré-refrão','Refrão','Ponte','Solo','Instrumental','Final'];
+function cfRenameSecs(text,map){
+  if(!map||!Object.keys(map).length) return text;
+  const isH=l=>/^\s*\[[^\]]+\]\s*$/.test(l);
+  const lines=text.split('\n'); const fh=lines.findIndex(isH);
+  const hasPre=lines.slice(0,fh<0?lines.length:fh).some(l=>l.trim());
+  let idx=hasPre?0:-1; const out=[];
+  if(hasPre&&map[0]&&map[0].trim()) out.push('['+map[0].trim()+']');
+  for(const l of lines){ if(isH(l)){ idx++; const v=map[idx]; if(v&&v.trim()){ out.push('['+v.trim()+']'); continue; } } out.push(l); }
+  return out.join('\n');
+}
+function cfPartsHtml(p){
+  const secs=sections(p.text); if(!secs.length) return '';
+  const rows=secs.map((s,i)=>{ const ly=s.lines.find(l=>l.t==='lyric'); const ch=s.lines.find(l=>l.t==='chord');
+    const ex=ly?ly.s.trim():(ch?ch.s.trim().replace(/\s+/g,' '):'');
+    return `<div class="cfp"><input list="cfnames" data-secn="${i}" value="${esc(s.name||'')}" placeholder="Nome da parte" autocomplete="off"><small>${esc(ex.slice(0,60))}</small></div>`; }).join('');
+  const f=cifraForma(p.text);
+  return `<details class="leit cfparts" open><summary><b>Partes da música</b><span></span></summary><div class="cfpbody">
+    <div class="hint" style="margin:0 0 6px">Confira os nomes. Para trocar, toque no nome (Intro, Parte A, Refrão…).</div>${rows}
+    <datalist id="cfnames">${CF_NAMES.map(x=>`<option value="${x}">`).join('')}</datalist>
+    ${f?`<div class="gforma"><b>Ordem</b> ${esc(f)}</div>`:''}</div></details>`;
+}
+(function(){ const _p=impPreview; impPreview=function(){ const I=S.imp; if(I&&I.parsed&&I.secRen) I.parsed.text=cfRenameSecs(I.parsed.text,I.secRen);
+  let h=_p(); if(I&&I.parsed&&I.tab==='cifra') h=h.replace('<details class="leit"',cfPartsHtml(I.parsed)+'<details class="leit"'); return h; }; })();
+document.addEventListener('change',e=>{ const t=e.target; if(t.dataset&&t.dataset.secn!=null&&S.imp&&S.imp.parsed){ (S.imp.secRen=S.imp.secRen||{})[t.dataset.secn]=t.value; const el=document.getElementById('impPrev'); if(el) el.innerHTML=impPreview(); } },true);
+
+/* --- buscar pelo link (script do Google do próprio usuário) --- */
+function cfJsonp(u){ return new Promise((res,rej)=>{ const cb='__cf'+Date.now(); const sc=document.createElement('script');
+  const done=()=>{ clearTimeout(tm); try{ delete window[cb]; }catch(e){} sc.remove(); };
+  const tm=setTimeout(()=>{ done(); rej(new Error('O buscador não respondeu. Confira o endereço em Ajustes.')); },25000);
+  window[cb]=d=>{ done(); res(d); };
+  sc.onerror=()=>{ done(); rej(new Error('Não consegui falar com o buscador. Confira o endereço e se a implantação está como “Qualquer pessoa”.')); };
+  sc.src=u+'&callback='+cb; document.head.appendChild(sc); }); }
+function cfCall(url){ const ep=cfEndpoint(); const u=ep+(ep.includes('?')?'&':'?')+'url='+encodeURIComponent(url||'');
+  return fetch(u,{redirect:'follow'}).then(r=>{ if(!r.ok) throw new Error('http'); return r.json(); }).catch(()=>cfJsonp(u)); }
+function cfBoxHtml(){
+  const I=S.imp||{}; const ep=cfEndpoint();
+  return `<div class="cflink" id="cfBox"><b>🔗 Pelo link do Cifra Club</b>
+    <div class="cfrow"><input id="cfIn" type="url" inputmode="url" autocomplete="off" placeholder="https://www.cifraclub.com.br/artista/musica/" value="${esc(I.cfUrl||'')}"><button class="pri" data-act="cfFetch" ${I.cfBusy?'disabled':''}>${I.cfBusy?'Buscando…':'Buscar'}</button></div>
+    ${I.cfErr?`<div class="cferr">${esc(I.cfErr)}</div>`:''}
+    ${ep?`<div class="hint">Cola o link e toca em Buscar: a cifra, o tom e as partes vêm prontos para você conferir.</div>`:`<div class="hint">Para buscar pelo link, configure uma vez o buscador. <button class="mini" data-act="cfHelp">Como configurar</button></div>`}</div>`;
+}
+(function(){ const _v=viewImport; viewImport=function(){ let h=_v(); const I=S.imp; if(I&&I.tab==='cifra') h=h.replace('<div class="impbox">',cfBoxHtml()+'<div class="impbox">').replace('placeholder="Cole aqui a cifra (título, artista, Tom e as partes)"','placeholder="Cole aqui a cifra (título, artista, Tom e as partes) — ou só o link do Cifra Club"'); return h; }; })();
+async function cfFetchUrl(url){
+  const I=S.imp; if(!I) return;
+  const lk=parseCifraLink(url); I.cfUrl=url;
+  if(!lk){ I.cfErr='Esse não parece um link do Cifra Club.'; render(); return; }
+  if(!cfEndpoint()){ I.cfErr=''; S.modal={t:'cfHelp'}; render(); return; }
+  I.cfUrl=lk.link; I.cfBusy=true; I.cfErr=''; render();
+  try{
+    const d=await cfCall(url.match(/https?:\/\/\S+/)[0]);
+    if(!d||!d.ok) throw new Error((d&&d.erro)||'Não consegui buscar essa cifra.');
+    if(!d.text||!d.text.trim()) throw new Error('A página veio sem cifra.');
+    const head=[d.title||lk.title,d.artist||lk.artist,d.capo?`Capotraste na ${d.capo}ª casa`:'',d.key?'Tom: '+d.key:''].filter(Boolean).join('\n');
+    I.txt=head+'\n\n'+d.text; I.secRen={};
+    const p=parseCifraText(I.txt);
+    p.title=d.title||p.title||lk.title; p.artist=d.artist||p.artist||lk.artist; if(d.key) p.key=d.key;
+    if(I.forSong){ const fs=songById(I.forSong); if(fs){ p.title=fs.title; p.artist=p.artist||fs.artist; } }
+    p.link=d.url||lk.link; I.ov={link:p.link}; I.parsed=p;
+    toast('Cifra carregada — confira as partes e salve');
+  }catch(e){ I.cfErr=e.message||'Não consegui buscar.'; }
+  I.cfBusy=false; render();
+}
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='cfIn'&&S.imp){ S.imp.cfUrl=t.value; return; }
+  if(t.id==='impTx'&&S.imp){ const v=t.value.trim(); if(v.length<300&&!v.includes('\n')&&/cifraclub\.com\.br\/[a-z0-9-]+\/[a-z0-9-]+/i.test(v)){
+    e.stopImmediatePropagation(); S.imp.txt=''; t.value=''; S.imp.parsed=null; cfFetchUrl(v); } } },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='cfIn'){ e.preventDefault(); cfFetchUrl(e.target.value); } },true);
+
+/* --- Ajustes: endereço do buscador --- */
+(function(){ const _m=modalHtml; modalHtml=function(){ const M=S.modal;
+  if(M&&M.t==='cfHelp'){ const ep=cfEndpoint();
+    return `<div class="modal"><div class="box cfhelp"><h3>Buscador de cifras</h3>
+      <div class="hint" style="margin-bottom:8px">Configuração única, no computador, com a mesma conta Google do app. O buscador só aceita links do cifraclub.com.br e não acessa seus arquivos.</div>
+      <ol>
+        <li>Toque em <b>Copiar código</b> aqui embaixo.</li>
+        <li>Abra <b>script.google.com</b> → <b>Novo projeto</b>. Apague o que vier escrito e cole o código.</li>
+        <li>Clique em <b>Implantar → Nova implantação</b>. Em tipo (⚙), escolha <b>App da Web</b>.<br>Executar como: <b>Eu</b> · Quem pode acessar: <b>Qualquer pessoa</b>.</li>
+        <li>Autorize. No aviso “app não verificado”, clique em <b>Avançado → Acessar (projeto)</b> → <b>Permitir</b>.</li>
+        <li>Copie o endereço que termina em <b>/exec</b> e cole abaixo.</li>
+      </ol>
+      <label class="lbl">Endereço do buscador</label>
+      <input data-act2="cfUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(ep)}">
+      <div class="hint" style="margin-top:4px">Vai junto na sincronização do Drive: nos outros aparelhos não precisa colar de novo.</div>
+      <div class="bar end"><button data-act="cfCopy">Copiar código</button><button data-act="cfTest">Testar</button><button class="pri" data-act="closeModal">Pronto</button></div></div></div>`; }
+  let h=_m();
+  if(M&&M.t==='menu'){ const ep=cfEndpoint();
+    const blk=`<label class="lbl">Buscador de cifras</label><div class="bar"><button data-act="cfHelp">${ep?'✓ Configurado · ver / trocar':'🔗 Configurar busca pelo link'}</button>${ep?'<button data-act="cfTest">Testar</button>':''}</div>`;
+    h=h.replace('<label class="lbl">Aparência</label>',blk+'<label class="lbl">Aparência</label>'); }
+  return h; }; })();
+function cfSetUrl(v){ v=String(v||'').trim();
+  if(v&&!/^https:\/\/script\.google(usercontent)?\.com\/.+/i.test(v)){ toast('Esse endereço não parece ser do Google Apps Script'); return false; }
+  if(/\/dev(\?|$)/.test(v)) toast('Use o endereço que termina em /exec (o /dev só funciona para você logado)');
+  db.prefs.cifraFetch=v; save(); return true; }
+document.addEventListener('change',e=>{ if(e.target.dataset.act2==='cfUrl'){ if(cfSetUrl(e.target.value)) toast(e.target.value.trim()?'Buscador salvo':'Buscador removido'); } },true);
+async function cfCopy(){ try{ await navigator.clipboard.writeText(CF_SCRIPT); toast('Código copiado — cole no script.google.com'); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=CF_SCRIPT; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); toast('Código copiado'); }catch(_){ toast('Não consegui copiar'); } ta.remove(); } }
+async function cfTest(){ const inp=document.querySelector('[data-act2="cfUrl"]'); if(inp&&inp.value.trim()!==cfEndpoint()){ if(!cfSetUrl(inp.value)) return; }
+  if(!cfEndpoint()){ toast('Cole primeiro o endereço do buscador'); return; }
+  toast('Testando…'); try{ const d=await cfCall(''); toast(d&&d.ok?'Buscador funcionando ✓':'O buscador respondeu com erro'); }catch(e){ toast(e.message||'Não respondeu'); } }
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act;
+  const stop=()=>{ e.stopImmediatePropagation(); e.preventDefault(); };
+  if(a==='cfFetch'){ stop(); const v=(document.getElementById('cfIn')||{}).value||(S.imp&&S.imp.cfUrl)||''; cfFetchUrl(v); return; }
+  if(a==='cfHelp'){ stop(); S.modal={t:'cfHelp'}; render(); return; }
+  if(a==='cfCopy'){ stop(); cfCopy(); return; }
+  if(a==='cfTest'){ stop(); cfTest(); return; }
+  if(a==='impClear'&&S.imp){ S.imp.secRen={}; S.imp.cfErr=''; }
+},true);
+/* aberto pelo Compartilhar do Android com o buscador configurado */
+if(S.cfAuto){ const u=S.cfAuto; S.cfAuto=null; setTimeout(()=>cfFetchUrl(u),300); }
+
 </script>
 </body>
 </html>
