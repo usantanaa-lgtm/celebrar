@@ -865,6 +865,8 @@ body{top:0!important} .goog-text-highlight{background:none!important;box-shadow:
 
 .cfg{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap}
 .cfp{grid-template-columns:auto minmax(120px,170px) 1fr}
+.impsame{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;margin:4px 0 10px;padding:8px 10px;border:1px dashed var(--accent);border-radius:10px}
+.impsame select{flex:1;min-width:200px}
 .regrid{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 </style>
 </head>
@@ -4305,7 +4307,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='71 · 28/11/2026';
+var APP_VERSION='72 · 28/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5498,7 +5500,27 @@ function songKey(t){ const stop=new Set(['a','o','as','os','de','da','do','das',
 function linkKey(u){ const m=String(u||'').match(/cifraclub\.com\.br\/([a-z0-9-]+\/[a-z0-9-]+)/i); return m?m[1].toLowerCase():''; }
 (function(){ const _f=findSongByTitle; findSongByTitle=function(t){ const ex=_f(t); if(ex) return ex;
   const lk=linkKey(IMP_LINK); if(lk){ const s=db.songs.find(s=>linkKey(s.link)===lk); if(s) return s; }
-  const k=songKey(t); if(k.length<3) return null; return db.songs.find(s=>songKey(s.title)===k)||null; }; })();
+  return songFuzzy(t); }; })();
+function songToks(t){ const stop=new Set(['a','o','as','os','de','da','do','das','dos','e','em','no','na','um','uma','pra','para','com','ao']);
+  return norm(t).replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w&&!stop.has(w)); }
+function songFuzzy(t){ const A=new Set(songToks(t)); if(A.size<2) return null; const numA=[...A].filter(w=>/^\d+$/.test(w)).sort().join(',');
+  for(const s of db.songs){ const B=new Set(songToks(s.title)); if(!B.size) continue;
+    const numB=[...B].filter(w=>/^\d+$/.test(w)).sort().join(','); if(numA!==numB) continue;
+    const [sm,lg]=A.size<=B.size?[A,B]:[B,A]; const sub=[...sm].every(w=>lg.has(w));
+    if(sub&&sm.size===lg.size) return s; }
+  return null; }
+function songSimilar(t,n){ const A=new Set(songToks(t)); if(!A.size) return [];
+  return db.songs.map(s=>{ const B=new Set(songToks(s.title)); const inter=[...A].filter(w=>B.has(w)).length; return {s,sc:inter/(new Set([...A,...B]).size||1)}; })
+    .filter(x=>x.sc>=0.34).sort((a,b)=>b.sc-a.sc).slice(0,n||6).map(x=>x.s); }
+(function(){ const _p=impPreview; impPreview=function(){ let h=_p(); const I=S.imp; if(!I||!I.parsed||I.tab!=='cifra') return h;
+  if(I.forSong){ const fs=songById(I.forSong); if(fs&&I.pickedSong) h=h.replace(/<div class="hint">Música nova no acervo\.|<div class="hint">Já existe no acervo:[^<]*<b>[^<]*<\/b>[^.]*\./,`<div class="hint">Vai atualizar: <b>${esc(fs.title)}</b>${fs.artist?' · '+esc(fs.artist):''} <button class="mini" data-act="impUnpick">trocar</button>`); return h; }
+  if(!/<div class="hint">Música nova no acervo\./.test(h)) return h;
+  const c=songSimilar(I.parsed.title); if(!c.length) return h;
+  const sel=`<label class="impsame">Já tem esta música com outro nome? <select data-act2="impPick"><option value="">— não, é nova —</option>${c.map(s=>`<option value="${s.id}">${esc(s.title)}${s.artist?' · '+esc(s.artist):''}${s.key?' ('+esc(s.key)+')':''}</option>`).join('')}</select></label>`;
+  return h.replace(/(<div class="hint">Música nova no acervo\.[^<]*<\/div>)/,'$1'+sel); }; })();
+document.addEventListener('change',e=>{ const t=e.target; if(t.dataset&&t.dataset.act2==='impPick'&&S.imp){ if(t.value){ S.imp.forSong=t.value; S.imp.pickedSong=true; } const el=document.getElementById('impPrev'); if(el) el.innerHTML=impPreview(); } },true);
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="impUnpick"],[data-act="impClear"]'); if(!el||!S.imp) return;
+  if(S.imp.pickedSong){ S.imp.forSong=null; S.imp.pickedSong=false; } if(el.dataset.act==='impUnpick'){ e.stopImmediatePropagation(); e.preventDefault(); const p=document.getElementById('impPrev'); if(p) p.innerHTML=impPreview(); } },true);
 (function(){ const _p=impPreview; impPreview=function(){ const I=S.imp; IMP_LINK=(I&&I.parsed&&I.parsed.link)||''; try{ return _p(); }finally{ IMP_LINK=''; } }; })();
 (function(){ const _u=upsertImported; upsertImported=function(p,extra){ IMP_LINK=(p&&p.link)||''; try{ return _u(p,extra); }finally{ IMP_LINK=''; } }; })();
 
