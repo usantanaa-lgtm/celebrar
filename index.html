@@ -4297,7 +4297,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='67 · 28/11/2026';
+var APP_VERSION='68 · 28/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5414,7 +5414,27 @@ function cfLoadData(d){ d.artist=cfArtistFix(d);
 (function(){ try{ const hs=location.hash; if(hs.startsWith('#cf=')){ const d=JSON.parse(decodeURIComponent(hs.slice(4)));
   history.replaceState(history.state,'',location.pathname); if(d&&d.text){ cfLoadData(d); render(); setTimeout(()=>toast('Cifra recebida — confira as partes e salve'),200); } } }catch(e){ toast('Não consegui ler a cifra enviada'); } })();
 /* outra janela do app salvou (ex.: aba aberta pelo favorito) → recarrega para não sobrescrever */
-window.addEventListener('storage',e=>{ if(e.key!==LS||!e.newValue) return; try{ load(); rerender(); }catch(_){ } });
+/* v68 · várias abas do app abertas: cada uma junta o que a outra salvou (item a item), sem apagar nada */
+var TABSYNC={stamp:null,merging:false,quiet:false};
+try{ TABSYNC.stamp=localStorage.getItem(LS+'_st'); }catch(e){}
+function tabPreMerge(){ if(TABSYNC.merging) return; try{ const st=localStorage.getItem(LS+'_st'); if(!st||st===TABSYNC.stamp) return;
+  const d=JSON.parse(localStorage.getItem(LS)||'null'); if(!d) return; TABSYNC.merging=true;
+  try{ markChanges(); d.tomb=(d.prefs&&d.prefs.tomb)||{}; mergeRemote(d); }finally{ TABSYNC.merging=false; } }catch(e){ TABSYNC.merging=false; } }
+function tabStamp(){ TABSYNC.stamp=Date.now()+':'+Math.random().toString(36).slice(2); try{ localStorage.setItem(LS+'_st',TABSYNC.stamp); }catch(e){} }
+(function(){ const _s0=save0; save0=function(){ if(TABSYNC.quiet) return; tabPreMerge(); _s0(); tabStamp(); }; })();
+(function(){ const _sv=save; save=function(){ if(TABSYNC.quiet) return; tabPreMerge(); const r=_sv.apply(this,arguments); tabStamp(); return r; }; })();
+window.addEventListener('storage',e=>{ if(e.key!==LS+'_st'||!e.newValue||e.newValue===TABSYNC.stamp) return;
+  try{ const d=JSON.parse(localStorage.getItem(LS)||'null'); if(!d) return; markChanges(); d.tomb=(d.prefs&&d.prefs.tomb)||{};
+    TABSYNC.quiet=true; let r; try{ r=mergeRemote(d); }finally{ TABSYNC.quiet=false; } TABSYNC.stamp=e.newValue;
+    if(r&&(r.added||r.updated||r.removed)){ const a=document.activeElement; if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))) rerender(); } }catch(_){ } });
+/* v68 · sessão do Google vale para todas as abas (até expirar) e renova sozinha no próximo toque */
+const GDTOK='celebrar_gdtok';
+try{ const t=JSON.parse(localStorage.getItem(GDTOK)||'null'); if(t&&t.exp>Date.now()+90000&&!GD.token){ GD.token=t.t; GD.exp=t.exp; } }catch(e){}
+(function(){ const _a=gdAuth; gdAuth=async function(i){ if(!GD.token){ try{ const t=JSON.parse(localStorage.getItem(GDTOK)||'null'); if(t&&t.t&&t.exp>Date.now()+90000&&t.t!==GD.bad){ GD.token=t.t; GD.exp=t.exp; } }catch(e){} }
+  const r=await _a(i); try{ localStorage.setItem(GDTOK,JSON.stringify({t:GD.token,exp:GD.exp})); }catch(e){} return r; }; })();
+(function(){ const _f=gdFetch; gdFetch=async function(){ try{ return await _f.apply(this,arguments); }catch(e){ if(!GD.token){ try{ const t=JSON.parse(localStorage.getItem(GDTOK)||'null'); if(t) GD.bad=t.t; localStorage.removeItem(GDTOK); }catch(_){} } throw e; } }; })();
+document.addEventListener('pointerdown',()=>{ if(GD.autoTried||!db.prefs.gdLinked||!gdClientId()||gdOnline()||SYNC.busy) return; GD.autoTried=true; gdSync(false); },true);
+if(db.prefs.gdLinked&&gdClientId()) setTimeout(()=>{ gdLoadGis().catch(()=>{}); if(gdOnline()) gdSync(false); },1500);
 
 function cfBoxHtml(){
   return `<div class="cflink" id="cfBox"><b>🔗 Direto do Cifra Club</b>
