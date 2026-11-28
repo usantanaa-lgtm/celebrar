@@ -1290,7 +1290,8 @@ function cifraToGrid(text){
     if(seen[k]){ out.push(`[${name} ↺]`,'| % |',''); continue; }
     seen[k]=1;
     out.push(`[${name}${rep>1?' '+rep+'×':''}]`);
-    for(let i=0;i<cells.length;i+=4) out.push('| '+cells.slice(i,i+4).map(c=>c.join(' ')).join(' | ')+' |');
+    const rows=[]; for(let i=0;i<cells.length;i+=4) rows.push('| '+cells.slice(i,i+4).map(c=>c.join(' ')).join(' | ')+' |');
+    for(let i=0;i<rows.length;){ let j=i+1; while(j<rows.length&&rows[j]===rows[i]) j++; out.push(rows[i]); if(j-i>1) out.push('↻ '+(j-i)+'×'); i=j; }
     out.push('');
   }
   return out.join('\n').trim();
@@ -4296,7 +4297,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='66 · 28/11/2026';
+var APP_VERSION='67 · 28/11/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5337,7 +5338,8 @@ cifraToGrid=function(text){
     if(seen[k]){ out.push(`[${name} ↺]`,'| % |',''); continue; }
     seen[k]=1;
     out.push(`[${name}${rep>1?' '+rep+'×':''}]`);
-    for(let i=0;i<cells.length;i+=4) out.push('| '+cells.slice(i,i+4).map(c=>c.join(' ')).join(' | ')+' |');
+    const rows=[]; for(let i=0;i<cells.length;i+=4) rows.push('| '+cells.slice(i,i+4).map(c=>c.join(' ')).join(' | ')+' |');
+    for(let i=0;i<rows.length;){ let j=i+1; while(j<rows.length&&rows[j]===rows[i]) j++; out.push(rows[i]); if(j-i>1) out.push('↻ '+(j-i)+'×'); i=j; }
     out.push('');
   }
   return out.join('\n').trim();
@@ -5389,11 +5391,18 @@ function cfBookmarklet(){
    +"if(!/cifraclub\\.com\\.br/.test(location.host)||!ps.length){alert('Abra uma cifra no Cifra Club e toque de novo em Enviar ao Celebrar.');return}"
    +"ps.sort(function(a,b){return b.innerText.length-a.innerText.length});"
    +"var t=q('[id=cifra_tom]'),c=q('[id=cifra_capo]');"
-   +"var d={v:1,title:q('h1.t1')||q('h1'),artist:q('h2.t3')||q('h2'),key:(t.match(/([A-G][b\\u266d\\u266f]?m?)\\s*$/)||t.match(/([A-G][b]?m?)/)||['',''])[1],capo:(c.match(/(\\d+)/)||['',''])[1],url:location.href.split('?')[0].split(String.fromCharCode(35))[0],text:ps[0].innerText};"
+   +"var d={v:1,title:q('h1.t1')||q('h1'),artist:q('h2.t3 a')||q('h2.t3')||q('.t3 a'),dt:document.title,key:(t.match(/([A-G][b\\u266d\\u266f]?m?)\\s*$/)||t.match(/([A-G][b]?m?)/)||['',''])[1],capo:(c.match(/(\\d+)/)||['',''])[1],url:location.href.split('?')[0].split(String.fromCharCode(35))[0],text:ps[0].innerText};"
    +"var u='"+app+"'+String.fromCharCode(35)+'cf='+encodeURIComponent(JSON.stringify(d));"
    +"var w=window.open(u,'_blank');if(!w)location.href=u})();";
 }
-function cfLoadData(d){
+function cfArtistFix(d){
+  const bad=a=>!a||/menu principal|cifra club|^menu$/i.test(a);
+  if(!bad(d.artist)) return d.artist;
+  const parts=String(d.dt||'').split(/\s+-\s+/); if(parts[1]&&!bad(parts[1])) return parts[1].trim();
+  const m=String(d.url||'').match(/cifraclub\.com\.br\/([a-z0-9-]+)\//i);
+  return m?m[1].split('-').map(w=>w&&(['de','da','do','dos','das','e'].includes(w)?w:w[0].toUpperCase()+w.slice(1))).join(' '):'';
+}
+function cfLoadData(d){ d.artist=cfArtistFix(d);
   S.view='import'; S.impFrom=null;
   const I=S.imp={tab:'cifra',txt:'',parsed:null,list:'',items:null,evName:'',evDate:'',target:'',secRen:{}};
   const ev0=evById(db.prefs.lastEvent); if(ev0&&(!ev0.date||ev0.date>=today())) S.impFrom={evId:ev0.id,songId:null};
