@@ -868,6 +868,60 @@ body{top:0!important} .goog-text-highlight{background:none!important;box-shadow:
 .impsame{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;margin:4px 0 10px;padding:8px 10px;border:1px dashed var(--accent);border-radius:10px}
 .impsame select{flex:1;min-width:200px}
 .regrid{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+
+/* v73 · PDF com links: lista → música → voltar */
+#printArea a.plink{color:inherit;text-decoration:none}
+#printArea a.plink b{border-bottom:1px dotted #8c1d2c}
+#printArea a.pback{float:right;font-size:11px;color:#8c1d2c;text-decoration:none;font-weight:600;letter-spacing:0}
+/* v73 · pinça para aumentar o texto, sem cortar a tela */
+:is(.sheet,.dual,.liturgic,.rot,.rpbody,.rtxt){zoom:var(--tz,1)}
+:is(.sheet,.dual,.liturgic,.rot,.rpbody,.rtxt) :is(.sheet,.dual,.liturgic,.rot,.rpbody,.rtxt){zoom:1}
+#printArea .sheet,#printArea .liturgic,#printArea .rot,#printArea .rtxt,#printArea .dual{zoom:1}
+.tzbadge{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(20,20,20,.82);color:#fff;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;z-index:9999;pointer-events:none}
+
+/* v74 · Aa: tamanho, fundo e fonte dos textos */
+.aabtn{position:fixed;right:16px;bottom:24px;z-index:40;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);font:600 20px/1 var(--serif);box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer;display:none}
+body.has-aa .aabtn{display:block}
+body.printing .aabtn,body.printing .aapanel{display:none!important}
+.aapanel{position:fixed;right:12px;bottom:86px;z-index:41;width:min(360px,calc(100vw - 24px));background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:14px 16px 16px;display:none}
+.aapanel.open{display:block}
+.aapanel h4{margin:10px 0 8px;font:500 15px var(--serif);color:var(--muted);text-align:center}
+.aapanel h4:first-child{margin-top:0}
+.aasz{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.aasz button{height:46px;border-radius:12px;border:1.5px solid var(--text);background:transparent;color:var(--text);font-family:var(--serif);cursor:pointer}
+.aasz button:first-child{font-size:18px}.aasz button:last-child{font-size:24px}
+.aasz span{font-size:14px;color:var(--muted);min-width:46px;text-align:center}
+.aabg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.aabg button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:var(--text);font-size:12px;cursor:pointer}
+.aabg i{display:block;width:100%;height:38px;border-radius:10px;border:1px solid rgba(0,0,0,.15)}
+.aabg button.on i{outline:3px solid var(--accent);outline-offset:1px}
+.aaft{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--text);border-radius:12px;overflow:hidden}
+.aaft button{height:42px;border:0;background:transparent;color:var(--text);cursor:pointer;font-size:15px}
+.aaft button.on{background:var(--text);color:var(--surface)}
+.aaft button[data-v="tradicional"]{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+.aaft button[data-v="classico"]{font-family:Georgia,"Times New Roman",serif}
+.aaft button[data-v="moderno"]{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.aareset{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer}
+@media (max-width:899px){.aabtn{bottom:calc(80px + env(safe-area-inset-bottom))}.aapanel{bottom:calc(142px + env(safe-area-inset-bottom))}}
+body.stage .aabtn{bottom:calc(24px + env(safe-area-inset-bottom))}body.stage .aapanel{bottom:calc(86px + env(safe-area-inset-bottom))}
+/* fundos */
+.aa-bg-i{background:linear-gradient(135deg,#f9eebf,#f3e2a6)}
+html[data-rbg] :is(.liturgic,.rot,.rpbody,.sheet,.dual,.rtxt){color:var(--text)}
+html[data-rbg="textura"] :is(.liturgic,.rot,.rpbody,.sheet,.dual){--surface:transparent;--surface2:rgba(120,90,20,.08);--text:#1f1a10;--muted:#6b5d3e;--line:rgba(120,90,20,.25);--grid:#1f1a10}
+html[data-rbg="textura"] :is(.liturgic,.rot,.sheet,.dual):not(:is(.liturgic,.rot,.sheet,.dual,.rpbody) *),html[data-rbg="textura"] body.stage{background:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.35),transparent 40%),radial-gradient(ellipse at 80% 70%,rgba(180,140,40,.12),transparent 45%),linear-gradient(135deg,#faefc4,#f2e0a2)!important}
+html[data-rbg="creme"] :is(.liturgic,.rot,.rpbody,.sheet,.dual){--surface:#fdf7e3;--surface2:#f4ecd0;--text:#221d12;--line:#e8dcb8;--grid:#221d12}
+html[data-rbg="creme"] :is(.liturgic,.rot,.sheet,.dual):not(:is(.liturgic,.rot,.sheet,.dual,.rpbody) *),html[data-rbg="creme"] body.stage{background:#fdf7e3!important}
+html[data-rbg="branco"] :is(.liturgic,.rot,.rpbody,.sheet,.dual){--surface:#fff;--surface2:#f1f1f1;--text:#111;--line:#e4e4e4;--grid:#111}
+html[data-rbg="branco"] :is(.liturgic,.rot,.sheet,.dual):not(:is(.liturgic,.rot,.sheet,.dual,.rpbody) *),html[data-rbg="branco"] body.stage{background:#fff!important}
+html[data-rbg="cinza"] :is(.liturgic,.rot,.rpbody,.sheet,.dual){--surface:#1e1f22;--surface2:#2a2c30;--text:#e8e6e1;--muted:#a3a09a;--line:#3a3c41;--rubric:#ff8f87;--refrao:#ff8f87;--grid:#e8e6e1;--accent:#ff8f87}
+html[data-rbg="cinza"] :is(.liturgic,.rot,.sheet,.dual):not(:is(.liturgic,.rot,.sheet,.dual,.rpbody) *),html[data-rbg="cinza"] body.stage{background:#1e1f22!important}
+html[data-rbg="preto"] :is(.liturgic,.rot,.rpbody,.sheet,.dual){--surface:#000;--surface2:#151515;--text:#eeeae2;--muted:#a09b92;--line:#2b2b2b;--rubric:#ff8f87;--refrao:#ff8f87;--grid:#eeeae2;--accent:#ff8f87}
+html[data-rbg="preto"] :is(.liturgic,.rot,.sheet,.dual):not(:is(.liturgic,.rot,.sheet,.dual,.rpbody) *),html[data-rbg="preto"] body.stage{background:#000!important}
+html[data-rbg] :is(.liturgic,.rot,.sheet,.dual):not(:is(.liturgic,.rot,.sheet,.dual,.rpbody) *){padding:14px 16px;border-radius:14px}
+/* fontes (cifra continua em fonte fixa para alinhar os acordes) */
+html[data-rfont="classico"] :is(.liturgic,.rot,.rpbody,.rtxt){--serif:Georgia,"Times New Roman",serif;font-family:Georgia,"Times New Roman",serif}
+html[data-rfont="moderno"] :is(.liturgic,.rot,.rpbody,.rtxt){--serif:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#printArea :is(.liturgic,.rot,.sheet,.dual,.rtxt){background:none!important;--surface:#fff;--text:#111;--grid:#111;--rubric:#b3261e;--refrao:#8c1d2c;font-family:inherit}
 </style>
 </head>
 <body>
@@ -3729,14 +3783,15 @@ function pdfHtml(ev,mode){
   const L=ev.date?litInfo(ev.date):null; const items=flatItems(ev);
   const info=[ev.date?`${wd(ev.date)}, ${fmtDate(ev.date)}`:'',ev.time,ev.place,ev.with?'com '+ev.with:''].filter(Boolean).join(' · ');
   let h=`<div class="ph"><div class="phl">${LOGO_SVG}<span>${esc(APP_NAME)}</span></div><h1>${esc(ev.name)}</h1>${info?`<div class="pi">${esc(info)}</div>`:''}${L?`<div class="pl">✝ ${esc(litLabel(L))} · Ano ${L.ciclo} · cor ${L.cor}</div>`:''}</div>`;
-  h+=`<table class="pt"><thead><tr><th>Momento</th><th>Música</th><th>Tom</th></tr></thead><tbody>`;
+  const LNK=mode!=='lista'; let pidx=-1;
+  h+=`<table class="pt" id="psum"><thead><tr><th>Momento</th><th>Música</th><th>Tom</th></tr></thead><tbody>`;
   for(const b of ev.blocks){ if(!b.items.length) continue;
-    b.items.forEach((it,i)=>{ const s=songById(it.songId)||{}; h+=`<tr>${i===0?`<td class="pm" rowspan="${b.items.length}">${esc(b.name)}</td>`:''}<td><b>${esc(s.title||'?')}</b>${s.artist?`<small> — ${esc(s.artist)}</small>`:''}${it.note?`<div class="pn">${esc(it.note)}</div>`:''}</td><td class="pk">${esc(it.key||s.key||'')}</td></tr>`; }); }
+    b.items.forEach((it,i)=>{ pidx++; const s=songById(it.songId)||{}; h+=`<tr>${i===0?`<td class="pm" rowspan="${b.items.length}">${esc(b.name)}</td>`:''}<td>${LNK&&s.id?`<a class="plink" href="#ps-${pidx}"><b>${esc(s.title||'?')}</b></a>`:`<b>${esc(s.title||'?')}</b>`}${s.artist?`<small> — ${esc(s.artist)}</small>`:''}${it.note?`<div class="pn">${esc(it.note)}</div>`:''}</td><td class="pk">${esc(it.key||s.key||'')}</td></tr>`; }); }
   h+=`</tbody></table>`;
   if(ev.notes) h+=`<div class="pnotes"><b>Observações:</b> ${esc(ev.notes)}</div>`;
   if(mode==='letras'){
     h+=`<div class="plyr">`+items.map(({b,it},n)=>{ const so=songById(it.songId); if(!so) return ''; const ly=lyricsOf(so).replace(/[ \t]{2,}/g,' ');
-      return `<section class="plsong"><small>${esc(b.name)}</small><h3>${esc(so.title)}</h3>${ly?ly.split('\n\n').map(p=>{ const m=p.match(/^\[([^\]]+)\]\n/); const nm=m?m[1]:''; const body=m?p.slice(m[0].length):p; return `<div class="plp ${/refr/i.test(nm)?'ref':''}">${nm?`<em>${esc(nm)}</em>`:''}${esc(body)}</div>`; }).join(''):'<div class="pn">Letra ainda não está no app (falta a cifra).</div>'}</section>`; }).join('')+`</div>`;
+      return `<section class="plsong" id="ps-${n}"><small>${esc(b.name)}<a class="pback" href="#psum">↑ Voltar à lista</a></small><h3>${esc(so.title)}</h3>${ly?ly.split('\n\n').map(p=>{ const m=p.match(/^\[([^\]]+)\]\n/); const nm=m?m[1]:''; const body=m?p.slice(m[0].length):p; return `<div class="plp ${/refr/i.test(nm)?'ref':''}">${nm?`<em>${esc(nm)}</em>`:''}${esc(body)}</div>`; }).join(''):'<div class="pn">Letra ainda não está no app (falta a cifra).</div>'}</section>`; }).join('')+`</div>`;
   }
   else if(mode!=='lista'){
     const keepFont=db.prefs.font; db.prefs.font=13;
@@ -3746,7 +3801,7 @@ function pdfHtml(ev,mode){
       if(mode==='tudo'&&s.grid) body+=`<div class="sheet" style="--fs:13px">${gridHtml(s,key)}</div>`;
       if(!body&&s.grid) body=`<div class="sheet" style="--fs:13px">${gridHtml(s,key)}</div>`;
       if(!body) body=`<div class="pn">Sem cifra no app${s.link?' — '+esc(s.link):''}.</div>`;
-      h+=`<section class="psong"><div class="psh"><small>${n+1}. ${esc(b.name)}</small><h2>${esc(s.title)}</h2><span>${esc(s.artist||'')}${key?` · Tom: <b>${esc(key)}</b>`:''}${s.capo?` · Capo ${esc(s.capo)}`:''}</span></div>${it.note?`<div class="pn">${esc(it.note)}</div>`:''}${body}</section>`; });
+      h+=`<section class="psong" id="ps-${n}"><div class="psh"><small>${n+1}. ${esc(b.name)}<a class="pback" href="#psum">↑ Voltar à lista</a></small><h2>${esc(s.title)}</h2><span>${esc(s.artist||'')}${key?` · Tom: <b>${esc(key)}</b>`:''}${s.capo?` · Capo ${esc(s.capo)}`:''}</span></div>${it.note?`<div class="pn">${esc(it.note)}</div>`:''}${body}</section>`; });
     db.prefs.font=keepFont;
   }
   h+=`<div class="pf">Gerado pelo ${esc(APP_NAME)} · ${new Date().toLocaleDateString('pt-BR')}</div>`;
@@ -4307,7 +4362,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='72 · 28/11/2026';
+var APP_VERSION='74 · 11/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5565,6 +5620,60 @@ document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.close
   const nArr=s.arr&&s.arr.g?Object.keys(s.arr.g).length:0;
   if(s.grid&&!confirm((s.gridSource==='cifra'?'Refazer a grade a partir da cifra atual?':'Esta grade não veio da cifra (foi feita à mão, pelo iReal ou roteiro). Trocar pela grade gerada da cifra?')+(nArr?'\n\nAs marcações do "Meu arranjo" nesta grade serão apagadas.':''))) return;
   s.grid=cifraToGrid(s.cifra); s.gridKey=s.cifraKey||s.key; s.gridSource='cifra'; s.forma=cifraForma(s.cifra)||''; if(s.arr) s.arr.g={}; save(); render(); toast('Grade refeita pela cifra'); },true);
+
+/* v73 · pinça (dois dedos) aumenta/diminui o texto e ele se ajusta à tela, em vez do zoom do navegador que corta */
+var TZ={v:1};
+try{ const v=parseFloat(localStorage.getItem('celebrar_tz')); if(v>0.5&&v<4) TZ.v=v; }catch(e){}
+function tzApply(v){ TZ.v=Math.max(0.7,Math.min(3,v)); document.documentElement.style.setProperty('--tz',TZ.v.toFixed(3)); }
+tzApply(TZ.v);
+const TZ_SEL='.sheet,.dual,.liturgic,.rot,.rpbody,.rtxt';
+function tzScroller(el){ for(let n=el;n&&n!==document.body;n=n.parentElement){ const cs=getComputedStyle(n); if(/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+2) return n; } return document.scrollingElement||document.documentElement; }
+function tzBadge(){ let b=document.getElementById('tzBadge'); if(!b){ b=document.createElement('div'); b.id='tzBadge'; b.className='tzbadge'; document.body.appendChild(b); }
+  b.textContent='Texto '+Math.round(TZ.v*100)+'%'; b.style.display='block'; clearTimeout(TZ.bt); TZ.bt=setTimeout(()=>{ b.style.display='none'; },900); }
+function tzDist(t){ const a=t[0],b=t[1]; return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); }
+document.addEventListener('touchstart',e=>{ if(e.touches.length!==2){ return; } const t=e.target.closest&&e.target.closest(TZ_SEL); if(!t){ TZ.g=null; return; }
+  const mx=(e.touches[0].clientX+e.touches[1].clientX)/2, my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+  const anc=document.elementFromPoint(mx,my)||t; TZ.g={d0:tzDist(e.touches),v0:TZ.v,anc,top0:anc.getBoundingClientRect().top,sc:tzScroller(anc)}; },{passive:true});
+document.addEventListener('touchmove',e=>{ const g=TZ.g; if(!g||e.touches.length!==2) return; e.preventDefault();
+  const v=g.v0*tzDist(e.touches)/g.d0; if(Math.abs(v-TZ.v)<0.01) return;
+  cancelAnimationFrame(TZ.raf); TZ.raf=requestAnimationFrame(()=>{ tzApply(v); const dy=g.anc.getBoundingClientRect().top-g.top0; if(dy) g.sc.scrollTop+=dy; tzBadge(); }); },{passive:false});
+document.addEventListener('touchend',e=>{ if(!TZ.g||e.touches.length>=2) return; TZ.g=null; try{ localStorage.setItem('celebrar_tz',String(TZ.v)); }catch(_){} },{passive:true});
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{ if(TZ.g||(e.target.closest&&e.target.closest(TZ_SEL))) e.preventDefault(); },{passive:false}));
+/* Ajustes: mostrar e voltar ao normal */
+(function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); const M=S.modal;
+  if(M&&M.t==='menu'){ const blk=`<label class="lbl">Tamanho do texto (pinça com dois dedos)</label><div class="bar"><span class="hint" style="margin:0">Agora: <b>${Math.round(TZ.v*100)}%</b> — aumente ou diminua com dois dedos sobre a cifra, letra, oração ou roteiro.</span>${TZ.v!==1?'<button data-act="tzReset">Voltar a 100%</button>':''}</div>`;
+    h=h.replace('<label class="lbl">Aparência</label>',blk+'<label class="lbl">Aparência</label>'); }
+  return h; }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="tzReset"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
+  tzApply(1); try{ localStorage.setItem('celebrar_tz','1'); }catch(_){} render(); toast('Texto em 100%'); },true);
+
+/* v74 · botão Aa: tamanho, fundo e fonte dos textos (por aparelho) */
+var AA={bg:'',font:'tradicional'};
+try{ const a=JSON.parse(localStorage.getItem('celebrar_aa')||'{}'); AA.bg=a.bg||''; AA.font=a.font||'tradicional'; }catch(e){}
+function aaApply(){ const r=document.documentElement; if(AA.bg) r.dataset.rbg=AA.bg; else delete r.dataset.rbg; if(AA.font&&AA.font!=='tradicional') r.dataset.rfont=AA.font; else delete r.dataset.rfont;
+  try{ localStorage.setItem('celebrar_aa',JSON.stringify(AA)); }catch(e){} }
+aaApply();
+const AA_BGS=[['','Padrão','background:var(--surface)'],['textura','Textura','background:linear-gradient(135deg,#faefc4,#f2e0a2)'],['creme','Creme','background:#fdf7e3'],['branco','Branco','background:#fff'],['cinza','Cinza dark','background:#1e1f22'],['preto','Preto','background:#000']];
+function aaPanelHtml(){ return `<h4>Tamanho da fonte dos textos</h4><div class="aasz"><button data-aa="minus">Aa−</button><span>${Math.round(TZ.v*100)}%</span><button data-aa="plus">Aa+</button></div>
+  <h4>Fundo dos textos</h4><div class="aabg">${AA_BGS.map(([v,n,st])=>`<button data-aa="bg" data-v="${v}" class="${AA.bg===v?'on':''}"><i style="${st}"></i>${n}</button>`).join('')}</div>
+  <h4>Fonte dos textos</h4><div class="aaft">${[['tradicional','Tradicional'],['classico','Clássico'],['moderno','Moderno']].map(([v,n])=>`<button data-aa="font" data-v="${v}" class="${AA.font===v?'on':''}">${n}</button>`).join('')}</div>
+  <button class="aareset" data-aa="reset">Voltar ao padrão</button>`; }
+function aaEnsure(){ let b=document.getElementById('aaBtn'); if(!b){ b=document.createElement('button'); b.id='aaBtn'; b.className='aabtn notranslate'; b.textContent='Aa'; b.title='Tamanho, fundo e fonte dos textos'; document.body.appendChild(b);
+    const p=document.createElement('div'); p.id='aaPanel'; p.className='aapanel notranslate'; document.body.appendChild(p); }
+  const has=!!document.querySelector('#app :is(.liturgic,.rot,.rpbody,.sheet,.dual)'); document.body.classList.toggle('has-aa',has);
+  if(!has) document.getElementById('aaPanel').classList.remove('open'); }
+(function(){ const _r=render; render=function(){ const r=_r.apply(this,arguments); try{ aaEnsure(); }catch(e){} return r; }; })();
+setTimeout(aaEnsure,0);
+document.addEventListener('click',e=>{ const p=document.getElementById('aaPanel'); if(!p) return;
+  if(e.target.closest('#aaBtn')){ e.stopImmediatePropagation(); const open=!p.classList.contains('open'); if(open) p.innerHTML=aaPanelHtml(); p.classList.toggle('open',open); return; }
+  const a=e.target.closest('[data-aa]');
+  if(a&&p.contains(a)){ e.stopImmediatePropagation(); e.preventDefault(); const k=a.dataset.aa;
+    if(k==='minus'||k==='plus'){ tzApply(Math.round((TZ.v+(k==='plus'?0.1:-0.1))*10)/10); try{ localStorage.setItem('celebrar_tz',String(TZ.v)); }catch(_){} }
+    else if(k==='bg') AA.bg=a.dataset.v; else if(k==='font') AA.font=a.dataset.v;
+    else if(k==='reset'){ AA.bg=''; AA.font='tradicional'; tzApply(1); try{ localStorage.setItem('celebrar_tz','1'); }catch(_){} }
+    aaApply(); p.innerHTML=aaPanelHtml(); return; }
+  if(p.classList.contains('open')&&!p.contains(e.target)) p.classList.remove('open');
+},true);
 </script>
 </body>
 </html>
