@@ -4188,7 +4188,10 @@ function buildRot(ev){
   if(kind==='livre') return {kind,L,api,steps:ev.blocks.map(b=>({id:'b-'+b.id,sec:'',t:b.name,k:'song',items:b.items,blocks:[b]}))};
   let tpl=kind==='missa'?ROT_MISSA:ROT_CASAMENTO; if(kind==='casapalavra') tpl=tpl.filter(x=>!x.missa&&!['paz'].includes(x.id)||x.id==='painosso');
   const used=new Set(); const steps=tpl.map(st=>({...st,items:[],blocks:[]}));
-  for(const b of ev.blocks){ const n=nrm(b.name); const st=steps.find(s=>s.blk&&s.blk.test(n)&&!(s.id==='entrada'&&/padrinh|noiv|dama/.test(n))); if(st){ st.blocks.push(b); st.items.push(...b.items); used.add(b.id); } }
+  for(const b of ev.blocks){ const n=nrm(b.name);
+    /* escolhe o momento cuja palavra aparece primeiro no nome: "Saída dos noivos" → Saída (e não Entrada do noivo) */
+    let st=null, best=1e9; for(const s of steps){ if(!s.blk||(s.id==='entrada'&&/padrinh|noiv|dama/.test(n))) continue; const m=n.match(s.blk); if(m&&m.index<best){ best=m.index; st=s; } }
+    if(st){ st.blocks.push(b); st.items.push(...b.items); used.add(b.id); } }
   const ex=steps.find(s=>s.id==='extras'); ev.blocks.filter(b=>!used.has(b.id)&&b.items.length).forEach(b=>{ ex.blocks.push(b); ex.items.push(...b.items); });
   /* coloca os cantos extras logo depois da comunhão, se houver algum */
   steps.forEach(st=>{ st.auto=st.cond?litCond(st.cond,L,api):true; if(st.id==='aclam'&&['Quaresma','Semana Santa'].includes(L.tempo)) st.t='Aclamação ao Evangelho (sem Aleluia)';
@@ -4362,7 +4365,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='74 · 11/12/2026';
+var APP_VERSION='75 · 11/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
