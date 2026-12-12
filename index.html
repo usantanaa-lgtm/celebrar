@@ -4426,7 +4426,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='79 · 12/12/2026';
+var APP_VERSION='80 · 12/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5967,6 +5967,26 @@ var SHZ=1; try{ const v=parseFloat(localStorage.getItem('celebrar_shz')); if(v>=
 document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="shz"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   SHZ=Math.max(1,Math.min(4,Math.round((SHZ+(+el.dataset.d)*0.25)*100)/100)); try{ localStorage.setItem('celebrar_shz',String(SHZ)); }catch(_){}
   document.querySelectorAll('.sheets').forEach(x=>x.style.setProperty('--shz',SHZ)); document.querySelectorAll('.shzv').forEach(x=>x.textContent=Math.round(SHZ*100)+'%'); },true);
+
+/* v80 · partituras: baixar do Drive sozinho (para abrir no tablet/celular e funcionar offline na missa) */
+var LIBAUTO={};
+async function libAutoFetch(x,quiet){ if(!x||!x.driveId||x.type==='link'||LIBLOCAL.has(x.id)||LIBAUTO[x.id]) return false;
+  if(!gdOnline()){ if(quiet) return false; try{ await gdAuth(true); }catch(e){ return false; } }
+  LIBAUTO[x.id]=1; LIBBUSY[x.id]='baixando do Drive…';
+  try{ const r=await gdFetch(`https://www.googleapis.com/drive/v3/files/${x.driveId}?alt=media`); await fput(x.id,await r.blob()); return true; }
+  catch(e){ delete LIBAUTO[x.id]; return false; } finally{ delete LIBBUSY[x.id]; } }
+async function libAutoSongs(){ const list=(db.library||[]).filter(x=>x.songId&&x.driveId&&!LIBLOCAL.has(x.id)&&(!x.size||x.size<25e6));
+  let n=0; for(const x of list){ if(!gdOnline()) break; if(await libAutoFetch(x,true)) n++; }
+  if(n){ toast(n===1?'1 partitura baixada do Drive':n+' partituras baixadas do Drive'); if(S.view==='doc'||S.songMode==='partitura'||S.view==='biblio') render(); } }
+(function(){ const _g=gdSync; gdSync=async function(){ const r=await _g.apply(this,arguments); setTimeout(()=>{ libAutoSongs(); },500); return r; }; })();
+/* abriu a partitura e ela ainda não está aqui: baixa na hora, sem precisar tocar no botão */
+(function(){ const _r=render; render=function(){ const r=_r.apply(this,arguments);
+  try{ const ids=[]; if(S.view==='doc'&&S.docId) ids.push(S.docId); document.querySelectorAll('[data-sheet]').forEach(el=>ids.push(el.dataset.sheet));
+    for(const id of ids){ const x=libItem(id); if(x&&x.driveId&&!LIBLOCAL.has(x.id)&&!LIBAUTO[x.id]&&gdOnline()){
+      const el=document.querySelector(`[data-sheet="${id}"]`); if(el) el.innerHTML='<div class="hint">Baixando do Drive…</div>';
+      const nog=S.view==='doc'&&document.querySelector('.nogrid p'); if(nog) nog.textContent='Baixando do Drive…';
+      libAutoFetch(x,true).then(ok=>{ if(ok) render(); }); } } }catch(e){}
+  return r; }; })();
 </script>
 </body>
 </html>
