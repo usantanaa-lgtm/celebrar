@@ -952,6 +952,19 @@ body.kd-open{overflow:hidden}body.kd-open .aabtn,body.kd-open .aapanel{display:n
 .kdbtns button.pri{background:#8c1d2c;border-color:#8c1d2c}.kdbtns button:disabled{opacity:.45}
 .kdhint{color:#8f8a80!important;text-align:center;max-width:560px;margin:0 auto!important;font-size:12px}
 .kdsong{margin-right:6px}
+
+/* v78 · tablatura do baixo */
+.bxempty{text-align:center;padding:24px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.bxbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.bxbar small{color:var(--muted)}
+.bxctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bxctl select{width:auto;min-width:84px}
+.bxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:8px}
+.bxm{position:relative;border:1px solid var(--line);border-radius:10px;padding:6px 8px 4px;background:var(--surface);cursor:pointer;overflow-x:auto}
+.bxm small{position:absolute;top:4px;right:8px;font-size:10px;color:var(--muted)}
+.bxm pre{margin:0;font:min(calc(12px*var(--tz,1)),calc((100vw - 64px) / 31.5)) / 1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;color:var(--text)}
+.bxm.rest{opacity:.55}
+.bxm.on{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 </style>
 </head>
 <body>
@@ -2958,6 +2971,7 @@ function songPanel(){
   if(s.grid&&s.cifra) tabs.splice(1,0,['ambos',wide()?'Lado a lado':'Ambos']);
   tabs=MD.tabs?MD.tabs.map(m=>tabs.find(t=>t[0]===m)).filter(Boolean):tabs;
   tabs.splice(Math.max(0,tabs.length-1),0,['partitura','Partitura'+(songSheets(s).length?' ('+songSheets(s).length+')':'')]);
+  tabs.splice(Math.max(0,tabs.length-1),0,['btab','Tablatura'+(s.bass?' ✓':'')]);
   let mode=S.songMode; if(mode==='grade') mode='arranjo'; if(!tabs.some(t=>t[0]===mode)) mode=modeDefTab(MD,s);
   const inPane=(S.view==='lib'||S.view==='event')&&wide();
   const big=S.view==='song'&&window.innerWidth>=1200;
@@ -2965,6 +2979,7 @@ function songPanel(){
     if(mode==='letra') return s.cifra?`<div class="bar end">${MD.id==='voz'?`<span class="keynote" style="margin:0 auto 0 0">${ev?'Tom deste evento':'Tom'}: <b style="font-size:20px">${esc(key0||'?')}</b>${s.key&&key0!==s.key?` · original ${esc(s.key)}`:''}</span>`:''}<button data-act="copyLyrics">Copiar letra</button></div><article class="liturgic letra" style="--fs:${db.prefs.font+(MD.id==='voz'?5:1)}px">${esc(lyricsOf(s).replace(/[ \t]{2,}/g,' '))}</article>`:noCifra(s,key);
     if(mode==='ficha') return fichaHtml(s);
     if(mode==='partitura') return sheetsHtml(s);
+    if(mode==='btab') return bassTabHtml(s,key);
     if(mode==='baixo') return s.grid?`<div class="sheet" style="--fs:${db.prefs.font}px">${gridHtml(s,key,'baixo')}</div>`:noCifra(s,key);
     if(mode==='ambos') return `<div class="dual"><div class="sheet" style="--fs:${Math.max(12,db.prefs.font-3)}px">${gridHtml(s,key)}</div><div class="sheet cifra" style="--fs:${db.prefs.font}px">${cifraHtml(s,key)}</div></div>`;
     if(mode==='arranjo') return s.grid?`<div class="sheet" style="--fs:${db.prefs.font}px">${gridHtml(s,key)}</div>`:s.cifra?`<div class="sheet cifra" style="--fs:${db.prefs.font}px">${cifraHtml(s,key)}</div>`:noCifra(s,key);
@@ -4401,7 +4416,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='77 · 12/12/2026';
+var APP_VERSION='78 · 12/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5814,6 +5829,96 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.body.clas
   if(M&&M.t==='menu') h=h.replace('<label class="lbl">Aparência</label>','<label class="lbl">Ferramentas</label><div class="bar"><button data-kd="open">🎤 Descobrir o tom pelo microfone</button></div><label class="lbl">Aparência</label>');
   return h; }; })();
 (function(){ const _v=songPanel; songPanel=function(){ return _v.apply(this,arguments).replace('<span class="transp">','<button class="mini kdsong" data-kd="open" title="Descobrir o tom pelo microfone">🎤 Descobrir</button><span class="transp">'); }; })();
+
+/* ===================== v78 · Tablatura do baixo (MusicXML do Moises) ===================== */
+const BX_KIND={'major':'','minor':'m','dominant':'7','major-seventh':'maj7','minor-seventh':'m7','diminished':'°','diminished-seventh':'°7','augmented':'+','half-diminished':'m7(b5)','suspended-fourth':'sus4','suspended-second':'sus2','major-sixth':'6','minor-sixth':'m6','dominant-ninth':'9','major-ninth':'maj9','minor-ninth':'m9','power':'5'};
+const BX_STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function bxParse(xml){
+  const doc=new DOMParser().parseFromString(xml,'application/xml'); if(doc.querySelector('parsererror')) throw new Error('Arquivo MusicXML inválido');
+  const part=doc.querySelector('part'); if(!part) throw new Error('Não achei a parte do baixo no arquivo');
+  const q=(el,s)=>{ const x=el.querySelector(s); return x?x.textContent.trim():''; };
+  let div=1, beats=4, bt=4, fifths=0, tempo=0; const ms=[];
+  for(const m of part.querySelectorAll(':scope > measure')){
+    const at=m.querySelector('attributes'); if(at){ if(q(at,'divisions')) div=+q(at,'divisions'); if(q(at,'key fifths')) fifths=+q(at,'key fifths'); if(q(at,'time beats')) beats=+q(at,'time beats'); if(q(at,'time beat-type')) bt=+q(at,'time beat-type'); }
+    const snd=m.querySelector('sound[tempo]'); if(snd&&!tempo) tempo=+snd.getAttribute('tempo');
+    const M={len:beats*4/bt,chords:[],notes:[]}; let t=0, last=0;
+    for(const el of m.children){ const tag=el.tagName;
+      if(tag==='harmony'){ const r=q(el,'root-step'), ra=+q(el,'root-alter')||0, k=el.querySelector('kind'); let nm=r+(ra>0?'#':ra<0?'b':'')+(k?(k.getAttribute('text')!=null?k.getAttribute('text'):(BX_KIND[k.textContent.trim()]||'')):'');
+        const bs=q(el,'bass-step'); if(bs){ const ba=+q(el,'bass-alter')||0; nm+='/'+bs+(ba>0?'#':ba<0?'b':''); } M.chords.push({pos:t/div,name:nm}); }
+      else if(tag==='note'){ const d=+q(el,'duration')||0; const isCh=!!el.querySelector('chord'); const st=isCh?last:t;
+        if(!el.querySelector('rest')&&el.querySelector('pitch')){ const s=q(el,'pitch step'), a=+q(el,'pitch alter')||0, o=+q(el,'pitch octave');
+          const tie=[...el.querySelectorAll('tie')].map(x=>x.getAttribute('type'));
+          M.notes.push({pos:st/div,dur:d/div,m:(o+1)*12+BX_STEP[s]+a,tie:tie.includes('stop')}); }
+        if(!isCh){ last=t; t+=d; } }
+      else if(tag==='backup'){ t-=+q(el,'duration')||0; } else if(tag==='forward'){ t+=+q(el,'duration')||0; }
+    }
+    ms.push(M); }
+  const title=q(doc,'work-title')||q(doc,'movement-title')||'';
+  const majors=['C','G','D','A','E','B','F#','Db','Ab','Eb','Bb','F']; const key=majors[((fifths%12)+12)%12];
+  return {title,key,tempo:tempo||90,beats,bt,measures:ms,src:'musicxml',added:Date.now()}; }
+const BX_OPEN=[28,33,38,43], BX_SN=['E','A','D','G'];
+function bxSemis(B,key){ const a=parseKey(B.key), b=parseKey(key); if(!a||!b) return 0; const ra=a.root, rb=b.minor?(b.root+3)%12:b.root; let d=((rb-ra)%12+12)%12; if(d>6) d-=12; return d; }
+function bxLayout(B,semi){ let hand=3; const out=[];
+  for(const M of B.measures){ const groups={}; for(const n of M.notes){ (groups[n.pos]=groups[n.pos]||[]).push(n); }
+    const notes=[]; for(const pos of Object.keys(groups).map(Number).sort((a,b)=>a-b)){ const used=new Set();
+      for(const n of groups[pos].sort((a,b)=>a.m-b.m)){ let snd=n.m-12+semi; while(snd<28) snd+=12; while(snd>43+20) snd-=12;
+        let best=null,bs=1e9; for(let i=0;i<4;i++){ if(used.has(i)) continue; const f=snd-BX_OPEN[i]; if(f<0||f>20) continue; const sc=Math.abs(f-hand)+(f>12?4:0)+(f===0?-0.5:0); if(sc<bs){ bs=sc; best={s:i,f}; } }
+        if(!best) continue; used.add(best.s); if(best.f>0) hand=best.f; notes.push({...n,snd,str:best.s,fret:best.f}); } }
+    out.push({...M,notes}); } return out; }
+function bxNoteName(midi,flats){ return (flats?['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'])[((midi%12)+12)%12]; }
+function bxMeasureText(M,semi,flats,names){
+  const slots=Math.max(4,Math.round(M.len*4)), W=3; const rows=[0,1,2,3].map(()=>Array(slots*W).fill('-'));
+  const chordRow=Array(slots*W+2).fill(' '); const occ=[0,1,2,3].map(()=>new Set());
+  for(const c of M.chords){ const nm=semi?transposeChord(c.name,semi,flats):c.name; let x=Math.min(slots-1,Math.round(c.pos*4))*W; for(let i=0;i<nm.length&&x+i<chordRow.length;i++) chordRow[x+i]=nm[i]; }
+  for(const n of M.notes){ let sl=Math.min(slots-1,Math.round(n.pos*4)); while(occ[n.str].has(sl)&&sl<slots-1) sl++; occ[n.str].add(sl);
+    let tx=names?bxNoteName(n.snd,flats):String(n.fret); if(n.tie) tx='~'; const r=rows[3-n.str]; for(let i=0;i<tx.length&&sl*W+i<r.length;i++) r[sl*W+i]=tx[i]; }
+  return {chord:chordRow.join('').replace(/\s+$/,''),rows:rows.map((r,i)=>BX_SN[3-i]+'|'+r.join('')+'|')}; }
+function bassTabHtml(s,key){
+  const B=s.bass;
+  if(!B) return `<div class="bxempty"><p><b>Tablatura do baixo</b></p><p class="hint">Importe o arquivo <b>MusicXML</b> que o Moises gera (Exportar → MusicXML). O app mostra a tablatura para baixo de 4 cordas, os nomes das notas, muda de tom junto com a música e toca a linha para você estudar.</p>
+    <button class="pri" data-act="bxImport" data-id="${s.id}">⇩ Importar MusicXML</button><input type="file" id="bxFile" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml" hidden></div>`;
+  const semi=bxSemis(B,key||B.key); const K=semi?(key||B.key):B.key; const pk=parseKey(K); const flats=pk&&kdFlats(pk.root,pk.minor);
+  const L=bxLayout(B,semi); const names=S.bxNames; const cur=S.bxCur;
+  const blocks=L.map((M,i)=>{ const T=bxMeasureText(M,semi,flats,names); const empty=!M.notes.length;
+    return `<div class="bxm ${cur===i?'on':''} ${empty?'rest':''}" data-act="bxFrom" data-i="${i}"><small>${i+1}</small><pre>${esc(T.chord)}\n${T.rows.map(esc).join('\n')}</pre></div>`; }).join('');
+  return `<div class="bxbar"><div><b>Tablatura</b> · baixo 4 cordas · tom <b>${esc(K)}</b>${semi?` <small>(transcrição em ${esc(B.key)}, transposta ${semi>0?'+':''}${semi})</small>`:''} · ♩=${Math.round(B.tempo)}</div>
+    <div class="bxctl"><div class="seg sm"><button class="${!names?'on':''}" data-act="bxNames" data-v="0">Casas</button><button class="${names?'on':''}" data-act="bxNames" data-v="1">Notas</button></div>
+      <button class="pri" data-act="bxPlay" id="bxPlayBtn">${BXP&&BXP.on?'■ Parar':'▶ Tocar'}</button>
+      <select data-act2="bxSpeed">${[[0.5,'50%'],[0.75,'75%'],[1,'100%']].map(([v,l])=>`<option value="${v}" ${(S.bxSpeed||1)==v?'selected':''}>${l}</option>`).join('')}</select>
+      <button class="mini" data-act="bxImport" data-id="${s.id}">Trocar arquivo</button><button class="mini danger" data-act="bxDel" data-id="${s.id}">Remover</button>
+      <input type="file" id="bxFile" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml" hidden></div></div>
+    <div class="hint" style="margin:4px 0 8px">Toque num compasso para tocar a partir dele. A transcrição é automática (IA): confira de ouvido os trechos estranhos.</div>
+    <div class="bxgrid notranslate">${blocks}</div>`; }
+/* tocar */
+var BXP=null;
+function bxStop(){ if(!BXP) return; BXP.on=false; clearInterval(BXP.iv); try{ BXP.ctx.close(); }catch(e){} BXP=null; S.bxCur=null; document.querySelectorAll('.bxm.on').forEach(e=>e.classList.remove('on')); const b=document.getElementById('bxPlayBtn'); if(b) b.textContent='▶ Tocar'; }
+function bxPlay(from){ bxStop(); const c=songCtx(); if(!c||!c.s.bass) return; const s=c.s, B=s.bass; const key=viewKey(c.key,s).key; const semi=bxSemis(B,key||B.key); const L=bxLayout(B,semi);
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(); const sp=(S.bxSpeed||1); const qd=60/(B.tempo*sp); const t0=ctx.currentTime+0.15;
+  const out=ctx.createGain(); out.gain.value=0.6; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900; lp.connect(out); out.connect(ctx.destination);
+  let acc=0; const starts=[]; for(let i=0;i<L.length;i++){ starts.push(acc); acc+=L[i].len; }
+  const base=starts[from||0]||0; const ends=[];
+  for(let i=from||0;i<L.length;i++){ const M=L[i];
+    for(const n of M.notes){ if(n.tie) continue; let dur=n.dur; const t=t0+(starts[i]+n.pos-base)*qd; const f=440*Math.pow(2,(n.snd-69)/12);
+      const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=f; const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f/2; const g=ctx.createGain();
+      const len=Math.max(0.08,dur*qd*0.92); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.9,t+0.012); g.gain.exponentialRampToValueAtTime(0.25,t+Math.min(len,0.25)); g.gain.setValueAtTime(0.25,t+len*0.85); g.gain.linearRampToValueAtTime(0,t+len);
+      o.connect(g); o2.connect(g); g.connect(lp); o.start(t); o2.start(t); o.stop(t+len+0.02); o2.stop(t+len+0.02); } }
+  const total=(acc-base)*qd;
+  BXP={ctx,on:true,iv:setInterval(()=>{ if(!BXP) return; const el=(ctx.currentTime-t0)/qd+base; if(el>acc+0.5){ bxStop(); return; }
+    let mi=0; for(let i=0;i<starts.length;i++) if(starts[i]<=el) mi=i; if(S.bxCur!==mi){ S.bxCur=mi; document.querySelectorAll('.bxm').forEach(e=>e.classList.toggle('on',+e.dataset.i===mi)); const cur=document.querySelector('.bxm.on'); if(cur) cur.scrollIntoView({block:'nearest',behavior:'smooth'}); } },120)};
+  const b=document.getElementById('bxPlayBtn'); if(b) b.textContent='■ Parar'; }
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act^="bx"]'); if(!el) return; const a=el.dataset.act; const stop=()=>{ e.stopImmediatePropagation(); e.preventDefault(); };
+  if(a==='bxImport'){ stop(); const f=document.getElementById('bxFile'); if(f){ f.dataset.id=el.dataset.id; f.value=''; f.click(); } return; }
+  if(a==='bxDel'){ stop(); const s=songById(el.dataset.id); if(s&&confirm('Remover a tablatura desta música?')){ bxStop(); delete s.bass; save(); render(); } return; }
+  if(a==='bxNames'){ stop(); S.bxNames=el.dataset.v==='1'; rerender(); return; }
+  if(a==='bxPlay'){ stop(); if(BXP&&BXP.on) bxStop(); else bxPlay(S.bxCur||0); return; }
+  if(a==='bxFrom'){ stop(); bxPlay(+el.dataset.i); return; }
+},true);
+document.addEventListener('change',async e=>{ const t=e.target;
+  if(t.id==='bxFile'&&t.files&&t.files[0]){ const s=songById(t.dataset.id||S.songId); if(!s) return; try{ const txt=await t.files[0].text(); if(/^PK/.test(txt)) throw new Error('Esse é o .mxl compactado — exporte como MusicXML (.musicxml)');
+      const B=bxParse(txt); if(!B.measures.some(m=>m.notes.length)) throw new Error('O arquivo não tem notas'); s.bass=B; save(); S.songMode='btab'; render(); toast('Tablatura importada: '+B.measures.length+' compassos'); }catch(err){ toast(err.message||'Não consegui ler o arquivo'); } }
+  if(t.dataset&&t.dataset.act2==='bxSpeed'){ S.bxSpeed=+t.value; if(BXP&&BXP.on) bxPlay(S.bxCur||0); }
+},true);
+(function(){ const _r=render; render=function(){ if(BXP&&!(S.songMode==='btab'&&S.songId)) bxStop(); return _r.apply(this,arguments); }; })();
 </script>
 </body>
 </html>
