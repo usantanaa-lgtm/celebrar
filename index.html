@@ -4188,11 +4188,17 @@ function buildRot(ev){
   if(kind==='livre') return {kind,L,api,steps:ev.blocks.map(b=>({id:'b-'+b.id,sec:'',t:b.name,k:'song',items:b.items,blocks:[b]}))};
   let tpl=kind==='missa'?ROT_MISSA:ROT_CASAMENTO; if(kind==='casapalavra') tpl=tpl.filter(x=>!x.missa&&!['paz'].includes(x.id)||x.id==='painosso');
   const used=new Set(); const steps=tpl.map(st=>({...st,items:[],blocks:[]}));
+  /* cada bloco do repertório vai para o momento do roteiro que é dele; o que não tem momento próprio
+     (ex.: "Entrada da mãe da noiva", "Entrada das alianças") vira um passo com o próprio nome, na mesma ordem do repertório */
+  const QUAL=['mae','pai','pais','avo','avos','padrinh','madrinh','dama','pajem','florista','crianc','sogr','irma','irmao','saida','entrada','alianc','assinatura','cortejo','homenag'];
+  const okStep=(s,n)=>{ const tt=nrm(s.t); return !QUAL.some(q=>n.includes(q)&&!tt.includes(q)&&!(s.blk.source||'').includes(q)); };
+  let anchor=-1;
   for(const b of ev.blocks){ const n=nrm(b.name);
-    /* escolhe o momento cuja palavra aparece primeiro no nome: "Saída dos noivos" → Saída (e não Entrada do noivo) */
-    let st=null, best=1e9; for(const s of steps){ if(!s.blk||(s.id==='entrada'&&/padrinh|noiv|dama/.test(n))) continue; const m=n.match(s.blk); if(m&&m.index<best){ best=m.index; st=s; } }
-    if(st){ st.blocks.push(b); st.items.push(...b.items); used.add(b.id); } }
-  const ex=steps.find(s=>s.id==='extras'); ev.blocks.filter(b=>!used.has(b.id)&&b.items.length).forEach(b=>{ ex.blocks.push(b); ex.items.push(...b.items); });
+    let st=null, best=1e9; for(const s of steps){ if(!s.blk||s.custom||(s.id==='entrada'&&/padrinh|noiv|dama/.test(n))) continue; const m=n.match(s.blk); if(m&&m.index<best&&okStep(s,n)){ best=m.index; st=s; } }
+    if(st){ st.blocks.push(b); st.items.push(...b.items); used.add(b.id); anchor=steps.indexOf(st); continue; }
+    if(!b.items.length) continue;
+    const prev=steps[anchor]||steps[0]; const cs={id:'b-'+b.id,sec:anchor>=0?prev.sec:(steps[0]&&steps[0].sec)||'',t:b.name,k:'song',items:[...b.items],blocks:[b],custom:1};
+    steps.splice(anchor+1,0,cs); anchor++; used.add(b.id); }
   /* coloca os cantos extras logo depois da comunhão, se houver algum */
   steps.forEach(st=>{ st.auto=st.cond?litCond(st.cond,L,api):true; if(st.id==='aclam'&&['Quaresma','Semana Santa'].includes(L.tempo)) st.t='Aclamação ao Evangelho (sem Aleluia)';
     st.show=(r.off[st.id]?false:r.on[st.id]?true:st.auto)&&!(st.optSong&&!st.items.length&&!r.on[st.id]); });
@@ -4365,7 +4371,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='75 · 11/12/2026';
+var APP_VERSION='76 · 11/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5035,7 +5041,7 @@ function evImgModal(){ const ev=evById(S.modal.evId); if(!ev) return '';
   h=h.replace('<button data-act="shareEv">Compartilhar</button>',`<button data-act="evImg" data-id="${ev.id}" title="Imagem do evento">🖼 ${ev.img?'Imagem':'Imagem'}</button><button data-act="shareEv">Compartilhar</button>`);
   return h+evImgHtml(ev); }; })();
 (function(){ const _vr=viewRot; viewRot=function(){ const ev=evById(S.evId); const h=_vr(); if(!ev||!ev.img) return h; const i=h.indexOf('<div class="rsec">'); return i<0?evImgHtml(ev,'rot')+h:h.slice(0,i)+evImgHtml(ev,'rot')+h.slice(i); }; })();
-(function(){ const _p=pdfHtml; pdfHtml=function(ev,mode){ const h=_p(ev,mode); if(!ev||!ev.img) return h; return h.replace('<table class="pt">',`<img class="pimg" src="${ev.img}" alt=""><table class="pt">`); }; })();
+(function(){ const _p=pdfHtml; pdfHtml=function(ev,mode){ const h=_p(ev,mode); if(!ev||!ev.img) return h; return h.replace('<table class="pt"',`<img class="pimg" src="${ev.img}" alt=""><table class="pt"`); }; })();
 (function(){ const _p=rotPdfHtml; rotPdfHtml=function(ev,full){ const h=_p(ev,full); if(!ev||!ev.img) return h; const i=h.indexOf('<div class="rsec">'); return i<0?h:h.slice(0,i)+`<img class="pimg" src="${ev.img}" alt="">`+h.slice(i); }; })();
 /* Liturgia do dia: se algum evento desse dia tem imagem, mostra */
 (function(){ const _vl=viewLit; viewLit=function(){ const h=_vl(); const iso=S.litDate||today(); const ev=db.events.find(e=>e.date===iso&&e.img); if(!ev) return h; return h.replace('<div class="litcard"',evImgHtml(ev,'lit')+'<div class="litcard"'); }; })();
