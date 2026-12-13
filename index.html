@@ -993,7 +993,10 @@ body.kd-open{overflow:hidden}body.kd-open .aabtn,body.kd-open .aapanel{display:n
 .evpt{background:none;border:0;padding:0;font:700 15px var(--serif);color:var(--accent);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;display:flex;gap:6px;align-items:center}
 .evpt i{font-style:normal;font-size:12px}
 .evpart small{color:var(--muted)}
-.evpart .mini{margin-left:auto}
+.evpart{flex-wrap:wrap;row-gap:6px}
+.evpart small{white-space:nowrap}
+.evpart .evpa{margin-left:auto;display:flex;gap:6px;flex-wrap:nowrap}
+.evpart .evpa .mini{white-space:nowrap}
 .blk.pcol{display:none}
 #printArea tr.ppart td{background:#8c1d2c;color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px;padding:4px 8px}
 </style>
@@ -4450,7 +4453,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='85 · 12/12/2026';
+var APP_VERSION='86 · 12/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -6117,9 +6120,16 @@ S.pCol=S.pCol||{};
   let out=parts[0], prev=null;
   for(let bi=0;bi<ev.blocks.length;bi++){ const b=ev.blocks[bi], p=bPart(b); const key=ev.id+'|'+p; const col=!!S.pCol[key];
     if(p!==prev){ const grp=evPartGroups(ev).find(g=>g.bis.includes(bi)); const n=grp?grp.bis.reduce((a,i)=>a+ev.blocks[i].items.length,0):0;
-      out+=`<div class="evpart ${col?'col':''}"><button class="evpt" data-act="pTog" data-k="${esc(key)}"><i>${col?'▸':'▾'}</i>${esc(p)}</button><small>${n} ${n===1?'música':'músicas'}</small>${org?`<button class="mini" data-act="pRen" data-bi="${bi}">✎ Renomear</button>`:''}</div>`; prev=p; }
+      out+=`<div class="evpart ${col?'col':''}"><button class="evpt" data-act="pTog" data-k="${esc(key)}"><i>${col?'▸':'▾'}</i>${esc(p)}</button><small>${n} ${n===1?'música':'músicas'}</small>${org?`<span class="evpa"><button class="mini" data-act="pBlk" data-bi="${grp?grp.bis[grp.bis.length-1]:bi}">＋ Bloco nesta parte</button><button class="mini" data-act="pRen" data-bi="${bi}">✎ Renomear</button></span>`:''}</div>`; prev=p; }
     out+=`<section class="blk${col?' pcol':''}">`+parts[bi+1]; }
   return out; }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="pBlk"],[data-act="bMove"]'); if(!el) return; const ev=evById(S.evId); if(!ev||ev.virt||!evHasParts(ev)) return; const a=el.dataset.act;
+  if(a==='pBlk'){ e.stopImmediatePropagation(); e.preventDefault(); const bi=+el.dataset.bi; const ref=ev.blocks[bi]; const n=prompt('Nome do bloco (entra na parte "'+bPart(ref)+'"):','Novo bloco'); if(!n||!n.trim()) return;
+    const b={id:uid(),name:n.trim(),items:[]}; if(ref.part) b.part=ref.part; ev.blocks.splice(bi+1,0,b); save(); rerender(); return; }
+  if(a==='bMove'){ const bi=+el.dataset.bi, d=+el.dataset.d; const b=ev.blocks[bi], nb=ev.blocks[bi+d]; if(!b||!nb||bPart(b)===bPart(nb)) return;
+    /* passou da divisa: o bloco muda de parte (fica no fim/começo da parte vizinha) */
+    e.stopImmediatePropagation(); e.preventDefault(); if(nb.part) b.part=nb.part; else delete b.part; save(); rerender(); toast('"'+b.name+'" agora está em '+bPart(b)); }
+},true);
 document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="pAdd"],[data-act="bAdd"],[data-act="pTog"],[data-act="pRen"]'); if(!el) return;
   const ev=evById(S.evId); if(!ev||ev.virt) return; const a=el.dataset.act; e.stopImmediatePropagation(); e.preventDefault();
   if(a==='pAdd'){ const n=prompt('Nome da nova parte do evento (ex.: Animação, Adoração, Louvor, Show).\nAs músicas que já estão no evento ficam na parte "Missa".','Animação'); if(!n||!n.trim()) return;
