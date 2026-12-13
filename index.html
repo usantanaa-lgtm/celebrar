@@ -4062,7 +4062,8 @@ function gdPayload(){ return JSON.stringify({app:'celebrar',v:2,savedAt:new Date
     for(const f of files){ const id=uid(); const x={id,name:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '),fname:f.name,cat,type:libType(f.name,f.type),size:f.size,added:Date.now()};
       try{ await fput(id,f); db.library.push(x); n++; }catch(e){ toast('Sem espaço para “'+f.name+'” neste aparelho'); } }
     save(); render(); toast(n+' arquivo(s) adicionado(s) em “'+cat+'”'+(n?' — mude a categoria em ✎ Organizar se precisar':''));
-    if(db.prefs.gdLinked&&gdOnline()) for(const x of db.library.slice(-n)) libUpload(x).catch(()=>{});
+    if(db.prefs.gdLinked&&gdOnline()) for(const x of db.library.slice(-n)) libUpload(x).then(()=>{ try{ gdSync(false); }catch(e){} }).catch(()=>{});
+    else if(db.prefs.gdLinked) toast('Vai para o Drive na próxima sincronização (toque em ☁ quando estiver com internet)');
   }); })();
 
 (function(){ const _sb=sidebar; sidebar=function(){ let h=_sb(); const on=S.view==='biblio'||S.view==='doc';
@@ -4449,7 +4450,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='84 · 12/12/2026';
+var APP_VERSION='85 · 12/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -4770,7 +4771,8 @@ async function hydrateSheets(){
     let n=0; for(const f of files){ const id=uid(); const x={id,name:s.title+(files.length>1||songSheets(s).length?' — '+f.name.replace(/\.[^.]+$/,''):''),fname:f.name,cat:'Partituras',type:libType(f.name,f.type),size:f.size,added:Date.now(),songId:s.id};
       try{ await fput(id,f); db.library.push(x); n++; }catch(e){ toast('Sem espaço no aparelho para “'+f.name+'”'); } }
     save(); S.songMode='partitura'; rerender(); toast(n+' partitura(s) adicionada(s)');
-    if(db.prefs.gdLinked&&gdOnline()) for(const x of db.library.slice(-n)) libUpload(x).catch(()=>{});
+    if(db.prefs.gdLinked&&gdOnline()) for(const x of db.library.slice(-n)) libUpload(x).then(()=>{ try{ gdSync(false); }catch(e){} }).catch(()=>{});
+    else if(db.prefs.gdLinked) toast('Vai para o Drive na próxima sincronização (toque em ☁ quando estiver com internet)');
   }); })();
 document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act; const stop=()=>{ e.stopImmediatePropagation(); e.preventDefault(); };
   if(a==='sheetAdd'){ stop(); S.sheetFor=el.dataset.id; document.getElementById('sheetIn').click(); return; }
@@ -6001,7 +6003,13 @@ async function libAutoFetch(x,quiet){ if(!x||!x.driveId||x.type==='link'||LIBLOC
 async function libAutoSongs(){ const list=(db.library||[]).filter(x=>x.songId&&x.driveId&&!LIBLOCAL.has(x.id)&&(!x.size||x.size<25e6));
   let n=0; for(const x of list){ if(!gdOnline()) break; if(await libAutoFetch(x,true)) n++; }
   if(n){ toast(n===1?'1 partitura baixada do Drive':n+' partituras baixadas do Drive'); if(S.view==='doc'||S.songMode==='partitura'||S.view==='biblio') render(); } }
-(function(){ const _g=gdSync; gdSync=async function(){ const r=await _g.apply(this,arguments); setTimeout(()=>{ libAutoSongs(); },500); return r; }; })();
+(function(){ const _g=gdSync; gdSync=async function(){ const r=await _g.apply(this,arguments); setTimeout(()=>{ libPendingUp().then(()=>libAutoSongs()); },500); return r; }; })();
+/* v85 · partitura adicionada sem conexão com o Drive: envia sozinha na próxima sincronização, para aparecer nos outros aparelhos */
+var LIBUPQ=false;
+async function libPendingUp(){ if(LIBUPQ||!db.prefs.gdLinked||!gdOnline()) return; LIBUPQ=true; let n=0;
+  try{ for(const x of (db.library||[])){ if(x.type==='link'||x.driveId||!LIBLOCAL.has(x.id)||!x.songId) continue; try{ await libUpload(x); n++; }catch(e){} } }
+  finally{ LIBUPQ=false; }
+  if(n){ toast(n===1?'1 partitura enviada ao Drive':n+' partituras enviadas ao Drive'); try{ await gdSync(false); }catch(e){} } }
 /* abriu a partitura e ela ainda não está aqui: baixa na hora, sem precisar tocar no botão */
 (function(){ const _r=render; render=function(){ const r=_r.apply(this,arguments);
   try{ const ids=[]; if(S.view==='doc'&&S.docId) ids.push(S.docId); document.querySelectorAll('[data-sheet]').forEach(el=>ids.push(el.dataset.sheet));
@@ -6126,6 +6134,10 @@ document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.close
   const R=_b({...ev,blocks:ev.blocks.filter(b=>mainIds.has(b.id))});
   for(const g of G.slice(1)) for(const i of g.bis){ const b=ev.blocks[i]; const r=rotOf(ev); const id='b-'+b.id; R.steps.push({id,sec:g.name,t:b.name,k:'song',items:b.items,blocks:[b],custom:1,auto:true,show:!((r.off||{})[id])}); }
   return R; }; })();
+
+(function(){ const _r=render; render=function(){ const r=_r.apply(this,arguments);
+  try{ document.querySelectorAll('[data-sheet]').forEach(el=>{ const x=libItem(el.dataset.sheet); if(x&&!LIBLOCAL.has(x.id)&&!x.driveId&&x.type!=='link') el.innerHTML='<div class="nogrid"><p>Esta partitura foi adicionada em outro aparelho e ainda não foi enviada ao Drive. Abra o Celebrar nesse aparelho, com internet, e toque em ☁ para sincronizar — depois ela aparece aqui sozinha.</p></div>'; }); }catch(e){}
+  return r; }; })();
 </script>
 </body>
 </html>
