@@ -975,6 +975,27 @@ body.kd-open{overflow:hidden}body.kd-open .aabtn,body.kd-open .aapanel{display:n
 .sheets .sheetview{overflow-x:auto}
 .sheets .sheetview canvas,.sheets .sheetview img{width:calc(100% * var(--shz,1))!important;max-width:none!important}
 .shz{display:inline-flex;align-items:center;gap:4px;margin-right:6px}.shz b{font-size:12px;min-width:38px;text-align:center;font-weight:600}
+
+/* v81 */
+.tools2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px}
+.tools2>*{flex-shrink:0}
+.tools2 .t2r{display:flex;gap:8px;align-items:center}
+.scard2{flex-wrap:wrap}
+.scard2 .ttl{flex:1 1 190px;min-width:190px}
+.tools2 .ksel,.tools2>button,.tools2 .t2r>button,.tools2 .t2r>a,.tools2 .transp,.tools2 .sizes{height:40px;min-height:40px;box-sizing:border-box}
+.tools2 .transp,.tools2 .sizes{display:inline-flex;align-items:center}
+.tools2 .t2r>a{display:inline-flex;align-items:center}
+.istrip>div b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v84 · partes do evento */
+.evpart{display:flex;align-items:center;gap:10px;margin:18px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.evpart:first-child{margin-top:4px}
+.evpt{background:none;border:0;padding:0;font:700 15px var(--serif);color:var(--accent);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;display:flex;gap:6px;align-items:center}
+.evpt i{font-style:normal;font-size:12px}
+.evpart small{color:var(--muted)}
+.evpart .mini{margin-left:auto}
+.blk.pcol{display:none}
+#printArea tr.ppart td{background:#8c1d2c;color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -3009,7 +3030,7 @@ function songPanel(){
         ${ev&&wide()?`<button class="ghost ib ${S.focus?'on':''}" data-act="focus" title="${S.focus?'Mostrar lista':'Esconder lista'}">${S.focus?'⤡':'⤢'}</button>`:''}
         <button class="ghost ib" data-act="editSong" title="Editar">⋮</button></div>
     </div>
-    <div class="istrip">${[['Tom original',s.key||'–'],['Tom mais usado',mostKey(U)||'–'],['Momento',(s.momentos||[])[0]||'–'],['Na agenda',U.length],['Capo',s.capo||'–']].map(([a,b])=>`<div><small>${a}</small><b>${esc(String(b))}</b></div>`).join('')}</div>
+    <div class="istrip">${[['Tom original',s.key||'–'],['Tom mais usado',mostKey(U)||'–'],['Momento',f?f.b.name:((s.momentos||[]).join(', ')||'–')],['Na agenda',U.length],['Capo',s.capo||'–']].map(([a,b])=>`<div><small>${a}</small><b>${esc(String(b))}</b></div>`).join('')}</div>
     <div class="stabs">${tabs.map(([m,l])=>`<button class="${mode===m?'on':''}" data-act="songMode" data-m="${m}">${l}</button>`).join('')}</div>
     ${musical?`<div class="tools2">
       <label class="tsel">${VK.shift?'Tom (soa)':'Tom'}: <select class="ksel" data-bind="songKey" aria-label="Tom">${keyOptions(key0,s.key)}</select></label>
@@ -3840,7 +3861,9 @@ function pdfHtml(ev,mode){
   let h=`<div class="ph"><div class="phl">${LOGO_SVG}<span>${esc(APP_NAME)}</span></div><h1>${esc(ev.name)}</h1>${info?`<div class="pi">${esc(info)}</div>`:''}${L?`<div class="pl">✝ ${esc(litLabel(L))} · Ano ${L.ciclo} · cor ${L.cor}</div>`:''}</div>`;
   const LNK=mode!=='lista'; let pidx=-1;
   h+=`<table class="pt" id="psum"><thead><tr><th>Momento</th><th>Música</th><th>Tom</th></tr></thead><tbody>`;
+  let LASTP=null;
   for(const b of ev.blocks){ if(!b.items.length) continue;
+    if(evHasParts(ev)&&bPart(b)!==LASTP){ LASTP=bPart(b); h+=`<tr class="ppart"><td colspan="3">${esc(LASTP)}</td></tr>`; }
     b.items.forEach((it,i)=>{ pidx++; const s=songById(it.songId)||{}; h+=`<tr>${i===0?`<td class="pm" rowspan="${b.items.length}">${esc(b.name)}</td>`:''}<td>${LNK&&s.id?`<a class="plink" href="#ps-${pidx}"><b>${esc(s.title||'?')}</b></a>`:`<b>${esc(s.title||'?')}</b>`}${s.artist?`<small> — ${esc(s.artist)}</small>`:''}${it.note?`<div class="pn">${esc(it.note)}</div>`:''}</td><td class="pk">${esc(it.key||s.key||'')}</td></tr>`; }); }
   h+=`</tbody></table>`;
   if(ev.notes) h+=`<div class="pnotes"><b>Observações:</b> ${esc(ev.notes)}</div>`;
@@ -4426,7 +4449,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='rotPasteTx'&&S.modal) S.modal.raw=e.target.value; },true);
 
 /* ===================== Versão visível + atualização forçada ===================== */
-var APP_VERSION='80 · 12/12/2026';
+var APP_VERSION='84 · 12/12/2026';
 (function(){ const _m=modalHtml; modalHtml=function(){ let h=_m(); if(S.modal&&S.modal.t==='menu') h=h.replace('<label class="lbl">Aparência</label>',`<label class="lbl">Versão do app</label><div class="bar"><span class="hint" style="margin:0">Você está na versão <b>${APP_VERSION}</b>.</span><button data-act="forceUpdate">↻ Buscar versão nova</button></div><label class="lbl">Aparência</label>`); return h; }; })();
 document.addEventListener('click',async e=>{ const el=e.target.closest('[data-act="forceUpdate"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault();
   toast('Atualizando…'); try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister())); } if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(x){}
@@ -5895,7 +5918,7 @@ function bxMeasureText(M,semi,flats,names){
   return {chord:chordRow.join('').replace(/\s+$/,'')||' ',rows:rows.map((r,i)=>BX_SN[3-i]+'|'+r.join('')+'|')}; }
 function bassTabHtml(s,key){
   const B=s.bass;
-  if(!B) return `<div class="bxempty"><p><b>Tablatura do baixo</b></p><p class="hint">Importe o arquivo <b>MusicXML</b> que o Moises gera (Exportar → MusicXML). O app mostra a tablatura para baixo de 4 cordas, os nomes das notas, muda de tom junto com a música e toca a linha para você estudar.</p>
+  if(!B) return `<div class="bxempty"><p><b>Tablatura do baixo</b></p><p class="hint">Importe o arquivo <b>MusicXML</b> que o Moises gera (Exportar → MusicXML). Linha de baixo vira tablatura; Chord Chart vira a grade da música. O app mostra a tablatura para baixo de 4 cordas, os nomes das notas, muda de tom junto com a música e toca a linha para você estudar.</p>
     <button class="pri" data-act="bxImport" data-id="${s.id}">⇩ Importar MusicXML</button><input type="file" id="bxFile" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml" hidden></div>`;
   const semi=bxSemis(B,key||B.key); const K=semi?(key||B.key):B.key; const pk=parseKey(K); const flats=pk&&kdFlats(pk.root,pk.minor);
   const L=bxLayout(B,semi); const names=S.bxNames; const cur=S.bxCur;
@@ -5935,7 +5958,7 @@ document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.close
   if(a==='bxFrom'){ stop(); bxPlay(+el.dataset.i); return; }
 },true);
 document.addEventListener('change',async e=>{ const t=e.target;
-  if(t.id==='bxFile'&&t.files&&t.files[0]){ const s=songById(t.dataset.id||S.songId); if(!s) return; try{ const txt=await t.files[0].text(); if(/^PK/.test(txt)) throw new Error('Esse é o .mxl compactado — exporte como MusicXML (.musicxml)');
+  if(false&&t.id==='bxFile'&&t.files&&t.files[0]){ const s=songById(t.dataset.id||S.songId); if(!s) return; try{ const txt=await t.files[0].text(); if(/^PK/.test(txt)) throw new Error('Esse é o .mxl compactado — exporte como MusicXML (.musicxml)');
       const B=bxParse(txt); if(!B.measures.some(m=>m.notes.length)) throw new Error('O arquivo não tem notas'); s.bass=B; save(); S.songMode='btab'; render(); toast('Tablatura importada: '+B.measures.length+' compassos'); }catch(err){ toast(err.message||'Não consegui ler o arquivo'); } }
   if(t.dataset&&t.dataset.act2==='bxSpeed'){ S.bxSpeed=+t.value; if(BXP&&BXP.on) bxPlay(S.bxCur||0); }
 },true);
@@ -5987,6 +6010,122 @@ async function libAutoSongs(){ const list=(db.library||[]).filter(x=>x.songId&&x
       const nog=S.view==='doc'&&document.querySelector('.nogrid p'); if(nog) nog.textContent='Baixando do Drive…';
       libAutoFetch(x,true).then(ok=>{ if(ok) render(); }); } } }catch(e){}
   return r; }; })();
+
+/* v81 · barra de ferramentas da música alinhada (tablet) */
+(function(){ const _sp=songPanel; songPanel=function(){ let h=_sp.apply(this,arguments);
+  return h.replace(/(<div class="tools2">[\s\S]*?)<span class="sp"><\/span>([\s\S]*?)(\n\s*<\/div>)/,(m,a,b,c)=>a+'<span class="t2r">'+b+'</span>'+c); }; })();
+
+/* v82 · MusicXML do Moises com acordes (Chord Chart) → grade da música */
+function mxHasNotes(B){ return B.measures.some(m=>m.notes.length); }
+function mxGrid(B){
+  const cells=[]; let last='';
+  for(const M of B.measures){ const cs=M.chords.map(c=>c.name).filter((x,i,a)=>i===0||x!==a[i-1]);
+    if(cs.length){ cells.push(cs); last=cs[cs.length-1]; } else cells.push([last||'%']); }
+  while(cells.length&&cells[cells.length-1][0]==='%') cells.pop();
+  if(!cells.length) return '';
+  const rows=[]; for(let i=0;i<cells.length;i+=4) rows.push(cells.slice(i,i+4));
+  const rowTxt=r=>'| '+r.map(c=>c.join(' ')).join(' | ')+' |';
+  /* frases de 2 linhas (8 compassos); frases iguais = mesma parte */
+  const phr=[]; for(let i=0;i<rows.length;i+=2) phr.push(rows.slice(i,i+2).map(rowTxt));
+  const names={}; let n=0; const LET='ABCDEFGHIJ'; const out=[]; let prev=null, rep=0;
+  const flush=()=>{ if(prev==null) return; out.push(...prev.block(rep)); };
+  phr.forEach((p,i)=>{ const k=p.join('\n'); const first=names[k]==null; if(first) names[k]=i===0&&phr.length>2?'Intro':'Parte '+(LET[n++]||n);
+    const nm=names[k];
+    if(prev&&prev.k===k){ rep++; return; } flush(); rep=1;
+    prev={k,block:r=>first||!out.some(l=>l.startsWith('['+nm+']')||l.startsWith('['+nm+' '))?['['+nm+(r>1?' '+r+'×':'')+']',...p,'']:['['+nm+' ↺]','| % |','']}; });
+  flush(); return out.join('\n').trim(); }
+function mxForma(grid){ const ns=[]; for(const l of grid.split('\n')){ const m=l.match(/^\[([^\]]+)\]/); if(m) ns.push(m[1].replace(' ↺','')); } return ns.length>=3?ns.join(' → '):''; }
+function mxApply(s,B){ const notes=mxHasNotes(B); const msg=[];
+  if(B.measures.some(m=>m.chords.length)&&!(notes&&s.grid)){ const g=mxGrid(B); if(g&&(!s.grid||s.gridSource==='moises'||confirm('Esta música já tem uma grade. Trocar pela grade do arquivo do Moises?'))){ s.grid=g; s.gridKey=B.key; s.gridSource='moises'; s.forma=mxForma(g); if(s.arr) s.arr.g={}; if(!s.key) s.key=B.key; msg.push('grade'); } }
+  if(notes){ s.bass=B; msg.push('tablatura do baixo'); }
+  return msg; }
+(function(){ const _f=gridHtml; gridHtml=function(s,k,v){ let h=_f(s,k,v); if(s&&s.forma&&s.gridSource==='moises'&&s.grid&&!/class="gforma"/.test(h)) h=`<div class="gforma"><b>Ordem</b> ${esc(s.forma)}</div>`+h; return h; }; })();
+/* importar pela aba Tablatura também aceita o Chord Chart */
+document.addEventListener('change',async e=>{ const t=e.target; if(t.id!=='bxFile'||!t.files||!t.files[0]) return; e.stopImmediatePropagation();
+  const s=songById(t.dataset.id||S.songId); if(!s) return;
+  try{ const txt=await t.files[0].text(); if(/^PK/.test(txt)) throw new Error('Esse é o .mxl compactado — exporte como MusicXML (.musicxml)');
+    const B=bxParse(txt); const msg=mxApply(s,B); if(!msg.length) throw new Error('O arquivo não tem notas nem acordes');
+    save(); S.songMode=msg.includes('tablatura do baixo')?'btab':'arranjo'; render(); toast('Importado: '+msg.join(' e ')); }catch(err){ toast(err.message||'Não consegui ler o arquivo'); } },true);
+/* Importar → Cifras: arquivo do Moises cria ou atualiza a música */
+(function(){ const _v=viewImport; viewImport=function(){ let h=_v(); const I=S.imp; if(I&&I.tab==='cifra') h=h.replace('<div class="impbox">',`<div class="cflink mxbox"><b>🎼 Arquivo do Moises</b><div class="hint"><b>PDF de cifra</b> (Chords) vira a <b>cifra</b> com letra · <b>MusicXML</b> Chord Chart vira a <b>grade</b> · linha de baixo em MusicXML vira a <b>tablatura</b>.</div><div><button data-act="mxPick">Escolher arquivo (.pdf ou .musicxml)</button><input type="file" id="mxFile" accept=".musicxml,.xml,text/xml,.pdf,application/pdf" hidden></div></div><div class="impbox">`); return h; }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="mxPick"]'); if(!el) return; e.stopImmediatePropagation(); e.preventDefault(); const f=document.getElementById('mxFile'); if(f){ f.value=''; f.click(); } },true);
+document.addEventListener('change',async e=>{ const t=e.target; if(t.id!=='mxFile'||!t.files||!t.files[0]) return;
+  if(/\.pdf$/i.test(t.files[0].name)||t.files[0].type==='application/pdf'){ mxPdfImport(t.files[0]); return; }
+  try{ const txt=await t.files[0].text(); if(/^PK/.test(txt)) throw new Error('Esse é o .mxl compactado — exporte como MusicXML (.musicxml)');
+    const B=bxParse(txt); let title=(B.title||t.files[0].name.replace(/\.(musicxml|xml)$/i,'')).replace(/\s*-\s*(Chord Chart|Bass|Baixo)\s*$/i,'').trim();
+    let s=findSongByTitle(title); const isNew=!s;
+    if(!s){ s={...blankSong(),id:uid(),title,key:B.key}; db.songs.push(s); }
+    const msg=mxApply(s,B); if(!msg.length) throw new Error('O arquivo não tem notas nem acordes');
+    save(); toast((isNew?'Nova no acervo: ':'Atualizada: ')+s.title+' ('+msg.join(' e ')+')');
+    go({view:'song',songId:s.id}); S.songMode=msg.includes('tablatura do baixo')&&msg.length===1?'btab':'arranjo'; render(); }catch(err){ toast(err.message||'Não consegui ler o arquivo'); } },true);
+
+/* v83 · PDF de cifra do Moises (texto com acordes e letra) → cifra */
+const MX_SEC={verse:'Parte',chorus:'Refrão','pre-chorus':'Pré-refrão',prechorus:'Pré-refrão',bridge:'Ponte',intro:'Intro',outro:'Final',ending:'Final',instrumental:'Instrumental',solo:'Solo',interlude:'Interlúdio',refrain:'Refrão',hook:'Refrão'};
+async function mxPdfText(buf){
+  const pdfjs=await (window._pdfjs||(window._pdfjs=import('./pdfjs/pdf.min.mjs'))); pdfjs.GlobalWorkerOptions.workerSrc='./pdfjs/pdf.worker.min.mjs';
+  const doc=await pdfjs.getDocument({data:buf}).promise; const lines=[];
+  for(let p=1;p<=doc.numPages;p++){ const pg=await doc.getPage(p); const tc=await pg.getTextContent();
+    const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:Math.round(it.transform[5]),w:it.width}));
+    let cw=0,n=0; for(const it of items){ if(it.s.length>=12){ cw+=it.w; n+=it.s.length; } } cw=n?cw/n:5;
+    const minX=Math.min(...items.map(i=>i.x)); const byY={};
+    for(const it of items){ const k=Object.keys(byY).find(y=>Math.abs(y-it.y)<=2); (byY[k!=null?k:it.y]=byY[k!=null?k:it.y]||[]).push(it); }
+    const ys=Object.keys(byY).map(Number).sort((a,b)=>b-a); let lastY=null;
+    for(const y of ys){ const row=byY[y].sort((a,b)=>a.x-b.x); let s='';
+      for(const it of row){ const col=Math.max(0,Math.round((it.x-minX)/cw)); if(s.length<col) s+=' '.repeat(col-s.length); else if(s.length&&!s.endsWith(' ')) s+=' '; s+=it.s; }
+      if(lastY!=null&&lastY-y>cw*5) lines.push(''); lines.push(s.replace(/\s+$/,'')); lastY=y; } }
+  return lines; }
+function mxCifraFromLines(lines){
+  lines=lines.filter(l=>!/generated with moises|moises\.ai/i.test(l));
+  let title='', key='', out=[], started=false, cnt={};
+  const t0=lines.findIndex(l=>l.trim()); if(t0>=0){ title=lines[t0].trim(); lines=lines.slice(t0+1); }
+  const pend=[];
+  for(const raw of lines){ const l=raw.trim();
+    const km=l.match(/^key:\s*([A-G][#b]?)\s*(major|minor|maior|menor)?/i); if(km){ key=km[1]+(/min|men/i.test(km[2]||'')?'m':''); continue; }
+    const sm=l.match(/^(verse|chorus|pre-?chorus|bridge|intro|outro|ending|instrumental|solo|interlude|refrain|hook)\s*(\d*)$/i);
+    if(sm){ let nm=MX_SEC[sm[1].toLowerCase().replace('-','')]||MX_SEC[sm[1].toLowerCase()]||sm[1];
+      if(nm==='Parte'){ const k=sm[2]||'1'; if(!cnt[k]) cnt[k]='Parte '+'ABCDEFG'[Object.keys(cnt).length]; nm=cnt[k]; }
+      if(!started&&pend.some(x=>x.trim())){ out.push('[Intro] '+pend.filter(x=>x.trim()).map(x=>x.trim()).join('  '),''); }
+      pend.length=0; started=true; out.push('','['+nm+']'); continue; }
+    if(!started){ if(l) pend.push(raw); continue; }
+    out.push(raw); }
+  if(!started) out.push(...pend);
+  const txt=[title,'',key?'Tom: '+key:'',''].join('\n')+out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return {title,key,txt}; }
+async function mxPdfImport(file){ const I=S.imp; if(!I) return;
+  try{ const lines=await mxPdfText(await file.arrayBuffer()); if(!lines.some(l=>l.trim().length>3)) throw new Error('Esse PDF é imagem (partitura/tablatura), não tem texto de cifra. Para partitura use a aba Partitura da música.');
+    const r=mxCifraFromLines(lines); I.txt=r.txt; I.secRen={}; I.gridSkip={}; const p=parseCifraText(I.txt); if(r.title) p.title=r.title; if(r.key) p.key=r.key; I.parsed=p; render(); toast('Cifra lida do PDF — confira e salve'); }
+  catch(e){ toast(e.message||'Não consegui ler o PDF'); } }
+
+/* ===================== v84 · Partes do evento (Missa, Animação, Adoração, Show…) ===================== */
+function evHasParts(ev){ return !!(ev&&ev.blocks.some(b=>b.part)); }
+function bPart(b){ return b.part||'Missa'; }
+function evPartGroups(ev){ const g=[]; ev.blocks.forEach((b,bi)=>{ const p=bPart(b); const last=g[g.length-1]; if(last&&last.name===p) last.bis.push(bi); else g.push({name:p,bis:[bi]}); }); return g; }
+S.pCol=S.pCol||{};
+(function(){ const _l=evListHtml; evListHtml=function(ev){ let h=_l(ev); const org=S.organize;
+  h=h.replace('<button data-act="bAdd">＋ Bloco</button>','<button data-act="bAdd">＋ Bloco</button><button data-act="pAdd">＋ Parte</button>');
+  if(!org) h=h.replace(/<div class="bar"><button class="ghost/,'<div class="bar"><button class="ghost" data-act="pAdd" title="Separar o evento em partes: Missa, Animação, Adoração, Show…">＋ Parte</button><button class="ghost');
+  if(!evHasParts(ev)) return h;
+  const parts=h.split('<section class="blk">'); if(parts.length-1!==ev.blocks.length) return h;
+  let out=parts[0], prev=null;
+  for(let bi=0;bi<ev.blocks.length;bi++){ const b=ev.blocks[bi], p=bPart(b); const key=ev.id+'|'+p; const col=!!S.pCol[key];
+    if(p!==prev){ const grp=evPartGroups(ev).find(g=>g.bis.includes(bi)); const n=grp?grp.bis.reduce((a,i)=>a+ev.blocks[i].items.length,0):0;
+      out+=`<div class="evpart ${col?'col':''}"><button class="evpt" data-act="pTog" data-k="${esc(key)}"><i>${col?'▸':'▾'}</i>${esc(p)}</button><small>${n} ${n===1?'música':'músicas'}</small>${org?`<button class="mini" data-act="pRen" data-bi="${bi}">✎ Renomear</button>`:''}</div>`; prev=p; }
+    out+=`<section class="blk${col?' pcol':''}">`+parts[bi+1]; }
+  return out; }; })();
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-act="pAdd"],[data-act="bAdd"],[data-act="pTog"],[data-act="pRen"]'); if(!el) return;
+  const ev=evById(S.evId); if(!ev||ev.virt) return; const a=el.dataset.act; e.stopImmediatePropagation(); e.preventDefault();
+  if(a==='pAdd'){ const n=prompt('Nome da nova parte do evento (ex.: Animação, Adoração, Louvor, Show).\nAs músicas que já estão no evento ficam na parte "Missa".','Animação'); if(!n||!n.trim()) return;
+    const bn=prompt('Nome do primeiro bloco dessa parte:',n.trim()); ev.blocks.push({id:uid(),name:(bn&&bn.trim())||n.trim(),items:[],part:n.trim()}); save(); rerender(); toast('Parte "'+n.trim()+'" criada — adicione as músicas'); return; }
+  if(a==='bAdd'){ const n=prompt('Nome do bloco:','Novo bloco'); if(n&&n.trim()){ const last=ev.blocks[ev.blocks.length-1]; const b={id:uid(),name:n.trim(),items:[]}; if(last&&last.part) b.part=last.part; ev.blocks.push(b); save(); rerender(); } return; }
+  if(a==='pTog'){ const k=el.dataset.k; S.pCol[k]=!S.pCol[k]; rerender(); return; }
+  if(a==='pRen'){ const bi=+el.dataset.bi; const grp=evPartGroups(ev).find(g=>g.bis.includes(bi)); if(!grp) return; const n=prompt('Novo nome da parte:',grp.name); if(!n||!n.trim()) return; grp.bis.forEach(i=>{ ev.blocks[i].part=n.trim(); }); save(); rerender(); return; }
+},true);
+/* roteiro: a liturgia usa só a primeira parte (Missa); as outras entram depois, cada uma com seu título */
+(function(){ const _b=buildRot; buildRot=function(ev){ if(!evHasParts(ev)) return _b(ev);
+  const G=evPartGroups(ev); const first=G[0]; const mainIds=new Set(first.bis.map(i=>ev.blocks[i].id));
+  const R=_b({...ev,blocks:ev.blocks.filter(b=>mainIds.has(b.id))});
+  for(const g of G.slice(1)) for(const i of g.bis){ const b=ev.blocks[i]; const r=rotOf(ev); const id='b-'+b.id; R.steps.push({id,sec:g.name,t:b.name,k:'song',items:b.items,blocks:[b],custom:1,auto:true,show:!((r.off||{})[id])}); }
+  return R; }; })();
 </script>
 </body>
 </html>
